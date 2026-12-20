@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ScrivenerProject Version="2.0" Creator="Synthetic fixture">
+  <Binder>
+    <BinderItem UUID="AF000000-0000-4000-8000-000000000001" Type="DraftFolder">
+      <Title>Manuscript</Title>
+      <Children>
+        <BinderItem UUID="AF000000-0000-4000-8000-000000000002" Type="Folder">
+          <Title>Chapter One</Title>
+          <Children>
+            <BinderItem UUID="AF000000-0000-4000-8000-000000000003" Type="Text"><Title>Écho</Title></BinderItem>
+            <BinderItem UUID="AF000000-0000-4000-8000-000000000004" Type="Text"><Title>Écho</Title></BinderItem>
+          </Children>
+        </BinderItem>
+      </Children>
+    </BinderItem>
+    <BinderItem UUID="AF000000-0000-4000-8000-000000000005" Type="ResearchFolder">
+      <Title>Field Notes</Title>
+      <Children>
+        <BinderItem UUID="AF000000-0000-4000-8000-000000000006" Type="Folder">
+          <Title>Maps</Title>
+          <Children>
+            <BinderItem UUID="AF000000-0000-4000-8000-000000000007" Type="Image"><Title>Tide chart</Title></BinderItem>
+          </Children>
+        </BinderItem>
+      </Children>
+    </BinderItem>
+    <BinderItem UUID="AF000000-0000-4000-8000-000000000008" Type="TrashFolder"><Title>Discarded</Title></BinderItem>
+  </Binder>
+</ScrivenerProject>

@@ -1,0 +1,7 @@
+/target/
+.DS_Store
+*.scriv/
+!examples/Example.scriv/
+*.scrivx
+!examples/Example.scriv/Example.scrivx
+/private/
