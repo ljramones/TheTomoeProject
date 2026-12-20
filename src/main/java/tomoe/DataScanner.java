@@ -102,11 +102,13 @@ final class DataScanner {
         int dot = name.lastIndexOf('.');
         String format = dot > 0 && dot < name.length() - 1 ? name.substring(dot + 1) : null;
         String role = "unknown";
+        if (path.getNameCount() == 3 && name.equals("docs.checksum")) role = "metadata";
         if (owner != null && path.getNameCount() == 4) role = role(name, owner.type());
         files.add(new DataFile(relative, role, format, size, access, keys));
     }
 
     private static String role(String name, String type) {
+        if (name.equals("content.styles")) return "metadata";
         if (name.equals("notes.rtf") || name.equals("notes.txt")) return "notes";
         if (name.equals("synopsis.txt") || name.equals("synopsis.rtf")) return "synopsis";
         if (name.startsWith("content.") && type != null

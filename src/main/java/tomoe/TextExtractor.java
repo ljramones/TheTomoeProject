@@ -17,10 +17,14 @@ final class TextExtractor {
     private static final Charset WINDOWS_1252 = Charset.forName("windows-1252");
     private static final Pattern C1 = Pattern.compile("[\\u0080-\\u009f]");
     private static final Set<String> RTF_METADATA = Set.of("expandedcolortbl", "generator",
-            "listtable", "listoverridetable", "latentstyles", "rsidtbl");
+            "listtable", "listoverridetable", "levelmarker", "latentstyles", "rsidtbl");
     private static final int MAX_BYTES = 32 * 1024 * 1024;
     private static final Pattern RTF_TOKEN = Pattern.compile("[{}]|\\\\(?:([a-zA-Z]+)(-?\\d+)?|'([a-fA-F0-9]{2})|(?s:.))");
-    private static final Set<String> COMPLEX_RTF = Set.of("bin", "object", "pict", "field", "footnote",
+    private static final Pattern LINK_INSTRUCTION = Pattern.compile(
+            "\\s*(\\{\\\\\\*\\\\fldinst\\s*\\{?\\s*HYPERLINK(?=\\s))");
+    private static final Pattern LINK_RESULT = Pattern.compile("\\s*(\\{\\\\fldrslt(?![A-Za-z]))");
+    private static final Pattern PICTURE_BODY = Pattern.compile("\\s*(\\{\\\\pict(?![A-Za-z]))");
+    private static final Set<String> COMPLEX_RTF = Set.of("bin", "object", "pict", "nonshppict", "field", "footnote",
             "annotation", "upr", "trowd", "NeXTGraphic", "header", "footer", "headerl", "headerr",
             "headerf", "footerl", "footerr", "footerf", "shp", "mac", "pc", "pca", "next");
 
@@ -78,7 +82,7 @@ final class TextExtractor {
         // Keep the byte representation reversible for the JDK's byte-oriented parser.
         String source = new String(bytes, StandardCharsets.ISO_8859_1).stripTrailing();
         String marker = "TomoeEndOfBody";
-        String marked = prepareRtf(source, marker);
+        String marked = prepareRtf(prepareBodyGroups(source), marker);
         var parser = new RTFEditorKit();
         var doc = parser.createDefaultDocument();
         try {
@@ -91,6 +95,60 @@ final class TextExtractor {
         } catch (IOException | BadLocationException | RuntimeException e) {
             throw invalidRtf();
         }
+    }
+
+    /** Render only the display part of a hyperlink and represent a wrapped inline image as U+FFFC. */
+    private static String prepareBodyGroups(String source) throws ScanFailure {
+        if (!source.contains("\\field") && !source.contains("\\shppict")) return source;
+        var result = new StringBuilder();
+        int copied = 0;
+        var tokens = RTF_TOKEN.matcher(source);
+        while (tokens.find()) {
+            if ("shppict".equals(tokens.group(1))) {
+                int wrapper = tokens.start() - 3;
+                var picture = PICTURE_BODY.matcher(source).region(tokens.end(), source.length());
+                if (wrapper < copied || !source.startsWith("{\\*\\shppict", wrapper) || !picture.lookingAt()) {
+                    throw new Unsupported("Unsupported RTF picture wrapper.");
+                }
+                int end = closingBrace(source, groupEnd(source, picture.start(1))) + 1;
+                result.append(source, copied, wrapper).append("{\\uc1\\u-4?}");
+                copied = end;
+                tokens.region(end, source.length());
+                continue;
+            }
+            if (!"field".equals(tokens.group(1))) continue;
+            var instruction = LINK_INSTRUCTION.matcher(source).region(tokens.end(), source.length());
+            if (tokens.start() == 0 || source.charAt(tokens.start() - 1) != '{' || !instruction.lookingAt()) {
+                throw new Unsupported("Unsupported RTF field.");
+            }
+            int afterInstruction = groupEnd(source, instruction.start(1));
+            var display = LINK_RESULT.matcher(source).region(afterInstruction, source.length());
+            if (!display.lookingAt()) throw new Unsupported("Hyperlink has no cached display group.");
+            closingBrace(source, groupEnd(source, display.start(1)));
+            result.append(source, copied, tokens.start());
+            copied = display.start(1);
+            // Continue validating any fields inside the display text.
+            tokens.region(copied, source.length());
+        }
+        return result.append(source, copied, source.length()).toString();
+    }
+
+    private static int closingBrace(String source, int afterChild) throws ScanFailure {
+        int i = afterChild;
+        while (i < source.length() && Character.isWhitespace(source.charAt(i))) i++;
+        if (i >= source.length() || source.charAt(i) != '}') throw invalidRtf();
+        return i;
+    }
+
+    private static int groupEnd(String source, int start) throws ScanFailure {
+        int depth = 0;
+        var tokens = RTF_TOKEN.matcher(source).region(start, source.length());
+        while (tokens.find()) {
+            if ("bin".equals(tokens.group(1))) throw new Unsupported("Unsupported binary RTF data.");
+            if (tokens.group().equals("{")) depth++;
+            if (tokens.group().equals("}") && --depth == 0) return tokens.end();
+        }
+        throw invalidRtf();
     }
 
     private static String prepareRtf(String source, String marker) throws ScanFailure {

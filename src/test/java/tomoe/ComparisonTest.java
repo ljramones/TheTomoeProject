@@ -46,6 +46,45 @@ class ComparisonTest {
         assertEquals("Body", rtf("{\\rtf1\\ansi{\\*\\expandedcolortbl;}Body}"));
     }
 
+    @Test
+    void comparesCachedHyperlinkTextWithoutReadingItsTarget() throws Exception {
+        String link = "{\\field{\\*\\fldinst{HYPERLINK \"https://example.invalid/\\{left\\}\"}}"
+                + "{\\fldrslt{\\b visible \\u937?}}}";
+        assertEquals("Before visible Ω and visible Ω.", rtf("{\\rtf1\\ansi Before " + link + " and " + link + ".}"));
+        assertEquals("List body", rtf("{\\rtf1\\ansi{\\*\\listtable{\\listlevel{\\*\\levelmarker text}}}List body}"));
+        assertThrows(ScanFailure.class, () -> rtf("{\\rtf1{\\field{\\*\\fldinst HYPERLINK omitted}}}"));
+        assertThrows(ScanFailure.class, () -> rtf("{\\rtf1{\\field{\\*\\fldinst DATE}{\\fldrslt yesterday}}}"));
+    }
+
+    @Test
+    void retainsInlinePicturePositionsAndExcludesGraphicsOnlyDocuments() throws Exception {
+        var root = project("Graphics", "<BinderItem UUID='a'/><BinderItem UUID='b'/>");
+        String picture = "{\\*\\shppict{\\pict\\pngblip{\\*\\picprop hidden} 00112233}}";
+        file(root, "a/content.rtf", "{\\rtf1\\ansi one" + picture + "two\\par next}");
+        file(root, "b/content.rtf", "{\\rtf1\\ansi " + picture + "}");
+        var input = Extraction.load("A", root.toString(), null);
+        assertEquals("one\ufffctwo\nnext", input.documents().get("A:1").raw());
+        assertEquals(3, input.documents().get("A:1").words());
+        assertTrue(input.side().files().getFirst().reason().contains("artwork"));
+        assertEquals("excluded", input.side().files().getLast().status());
+        assertFalse(input.documents().containsKey("A:2"));
+        assertThrows(ScanFailure.class, () -> rtf("{\\rtf1{\\*\\shppict{\\pict 0011}unexpected}}"));
+        assertThrows(ScanFailure.class, () -> rtf("{\\rtf1{\\*\\shppict{\\pict\\bin2 ab}}}"));
+    }
+
+    @Test
+    void inventoriesKnownHousekeepingFilesAndExcludesOnlyTheirExpectedLocations() throws Exception {
+        var root = project("Styles", "<BinderItem UUID='scene'/>");
+        file(root, "docs.checksum", "example bookkeeping");
+        file(root, "scene/content.styles", "example style ranges");
+        file(root, "scene/other/content.styles", "unknown");
+        file(root, "scene/docs.checksum", "unknown");
+        var side = Extraction.load("A", root.toString(), null).side();
+        assertEquals(2, side.byStatus().get("excluded"));
+        assertEquals(2, side.byRole().get("metadata"));
+        assertEquals(2, side.byStatus().get("unsupported"));
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"not RTF", "{\\rtf1\\ansi lost", "{\\rtf1 Bad}{another group}",
             "{\\rtf1 \\'xq}", "{\\rtf1\\ansi{\\field lost}}", "{\\rtf1\\ansi\\ansicpg932 text}",

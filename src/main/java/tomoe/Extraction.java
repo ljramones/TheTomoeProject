@@ -84,12 +84,19 @@ record Extraction(Side side, Object packageKey, Map<String, TextContent> documen
         if (file.access().equals("inaccessible") || file.access().equals("skipped")) {
             return new Outcome("failed", "Inventory could not access a regular file.", null);
         }
+        if (file.role().equals("metadata")) return new Outcome("excluded", "Scrivener housekeeping metadata.", null);
         if (file.role().equals("attachment")) return new Outcome("excluded", "Research attachment.", null);
         if (!Set.of("primary", "notes", "synopsis").contains(file.role()) || file.candidateItemKeys().size() != 1) {
             return new Outcome("unsupported", "No supported text role with a unique binder owner.", null);
         }
         try {
             var text = TextExtractor.read(pkg, file);
+            if ("rtf".equals(file.format()) && text.raw().indexOf('\ufffc') >= 0) {
+                if (text.normalized().replace("\ufffc", "").isBlank()) {
+                    return new Outcome("excluded", "Inline graphic without comparable body text.", null);
+                }
+                return new Outcome("extracted", "Inline object positions retained; artwork excluded.", text);
+            }
             return new Outcome(text.normalized().isBlank() ? "empty" : "extracted", null, text);
         } catch (TextExtractor.Unsupported e) {
             return new Outcome("unsupported", e.getMessage(), null);

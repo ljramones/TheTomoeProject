@@ -28,7 +28,7 @@ If the package contains several top-level binders, pass the intended file direct
 
 Reports go to standard output and warnings go to standard error. To save JSON, append `> "$HOME/Documents/my-novel-inventory.json"` to the JSON command. Keep reports outside Git. Even without manuscript passages, titles and filenames can disclose story details.
 
-**Manual check.** In Scrivener, note the names and order of the top-level branches, the scenes under one nested chapter and the location of one research attachment. Close the project, scan the copy and compare those three places in the tree. Check the attachment's file path, role and access status. Review any warnings before relying on the totals. Automated checks use synthetic projects. Compatibility with the author's projects is unverified.
+**Manual check.** In Scrivener, note the names and order of the top-level branches, the scenes under one nested chapter and the location of one research attachment. Close the project, scan the copy and compare those three places in the tree. Check the attachment's file path, role and access status. Review any warnings before relying on the totals. Automated regression checks use synthetic projects.
 
 ## Compare two projects
 
@@ -46,7 +46,7 @@ For your own projects, replace both example paths. Read the report first and sel
 
 ### Coverage and matches
 
-- Each input accounts for each inventoried file once, by status and by role. **Extracted** files have nonblank text. **Empty** includes blank text and zero-byte writing files. Known attachments are **excluded**. **Unsupported**, **ambiguous** and **failed** entries carry a reason and yield exit 1, as do inventory warnings. Trash appears in coverage. Its extracted text is available for manual diffs and excluded from automatic matches and word totals.
+- Each input accounts for each inventoried file once, by status and by role. **Extracted** files have nonblank text. **Empty** includes blank text and zero-byte writing files. Known attachments, style and checksum metadata, and graphics-only documents are **excluded**. **Unsupported**, **ambiguous** and **failed** entries carry a reason and yield exit 1, as do inventory warnings. Trash appears in coverage. Its extracted text is available for manual diffs and excluded from automatic matches and word totals.
 - Exact groups use the full extracted string. Normalization groups identify additional matches after Unicode NFC, consistent line endings and collapsing horizontal whitespace, including trimming paragraph edges. Blank paragraphs, punctuation, case and accents remain significant. A group can repeat within A, within B and across both projects. Every occurrence keeps its binder path, item key, native ID, file role and relative file path.
 - Overlap candidates share at least one nonblank normalized paragraph. They are ranked by shared words. Identical normalized documents share one set of paragraph positions with every occurrence listed. A paragraph appearing in more than eight distinct normalized texts nominates one group. For any nominated pair or group, the report shows all passages common to its members. Paragraph numbers start at 1. For repeated lines, the first occurrences up to the smallest count are shared, and surplus occurrences remain in the unmatched ranges. Overlap can find reordered passages. The explicit diff aligns original paragraphs in order and also shows word changes for single-paragraph replacements.
 - The example has **96 eligible words**, or **51 words** if each normalized document appeared once. That hypothetical reduction of **45 words** counts whole documents only. A word is a run of Unicode letters, combining marks or numbers starting with a letter or number. Internal straight and curly apostrophes join words. Both totals use the same count.
@@ -55,9 +55,9 @@ Comparison JSON version 1 contains `inputs` (file records, status and role count
 
 ### Extraction limits
 
-Comparison reads the inventory's primary text, notes and synopses, including those on folders. Plain text supports strict UTF-8 and BOM-marked UTF-16. The JDK RTF reader handles Western RTF 1 body text, Unicode escapes, formatting and paragraph breaks. Complex destinations such as fields, embedded objects, footnotes and tables, and unsupported code pages, produce a coverage issue. Formatting is discarded. Extraction runs in memory with a 32 MiB limit per writing file. Ordinary reports still contain private titles and filenames.
+Comparison reads the inventory's primary text, notes and synopses, including those on folders. Plain text supports strict UTF-8 and BOM-marked UTF-16. The JDK RTF reader handles Western RTF 1 body text, Unicode escapes, formatting and paragraph breaks. Cached hyperlink labels are read locally. Standard wrapped inline images preserve their position as U+FFFC, and their source records identify the omitted artwork. Other fields, embedded objects, footnotes, tables and unsupported code pages produce a coverage issue. Formatting is discarded. Extraction runs in memory with a 32 MiB limit per writing file. Ordinary reports still contain private titles and filenames.
 
-Real-project compatibility and a visual comparison with Scrivener are pending. On first use, inventory each closed copy, review its warnings and spot-check a note and its paragraph positions against Scrivener.
+Package-level compatibility checks have run on local Scrivener 3 copies. Visual comparison in Scrivener remains pending. On first use, inventory each closed copy, review its warnings and spot-check a note and its paragraph positions against Scrivener.
 
 ## Interpret an inventory
 
@@ -78,7 +78,7 @@ Files with no matching item appear under **Unassociated data files**. Files matc
 | `formatVersion` | Integer version of this report format. |
 | `project` | `displayName` from the package, relative `binder` filename, scan `scope`, and the binder's `version` and `creator` when supplied. |
 | `items` | Binder preorder. Each row has a one-based local `key`, `nativeId`, nullable `parentKey`, zero-based sibling `position`, original `type` and `title`, and `files` containing uniquely associated relative paths. An absent title is null and an empty title is an empty string. Missing or unsafe IDs are null with an issue. |
-| `files` | One record per discovered data file or skipped entry. `path` is package-relative. `role` is primary, notes, synopsis, attachment or unknown. `format` is the lowercase filename extension or null. `size` is bytes when known. `candidateItemKeys` lists zero, one or multiple possible owners. |
+| `files` | One record per discovered data file or skipped entry. `path` is package-relative. `role` is primary, notes, synopsis, attachment, metadata or unknown. `format` is the lowercase filename extension or null. `size` is bytes when known. `candidateItemKeys` lists zero, one or multiple possible owners. |
 | `files[].access` | `readable` means a one-byte probe succeeded, `empty` means it reached EOF, `inaccessible` means inspection or reading failed, and `skipped` identifies a symbolic link or other non-regular entry. Directories that could not be listed have an issue. Their contents are unknown. |
 | `issues` | Each warning has a `reason` and, where known, an `itemKey` or relative `path`. |
 | `summary` | `binderItems`, `itemsByType`, `dataFiles`, `filesByAccess`, `unassociatedFiles`, `ambiguousFiles` and `issueCount`. |
