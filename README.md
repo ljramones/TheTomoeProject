@@ -1,6 +1,6 @@
 # The Tomoe Project
 
-Tomoe inventories one Scrivener 3 project on your Mac. The tree follows the binder from top to bottom, including research and trash. Under each item, it lists the files it found and whether it could read a byte. The scan runs locally and opens the project read-only.
+Tomoe inventories one Scrivener 3 project or compares the writing in two projects on your Mac. The tree follows the binder from top to bottom, including research and trash. Under each item, it lists the files it found and whether it could read a byte. The scan runs locally and opens the project read-only.
 
 ## Build and try the example
 
@@ -30,7 +30,36 @@ Reports go to standard output and warnings go to standard error. To save JSON, a
 
 **Manual check.** In Scrivener, note the names and order of the top-level branches, the scenes under one nested chapter and the location of one research attachment. Close the project, scan the copy and compare those three places in the tree. Check the attachment's file path, role and access status. Review any warnings before relying on the totals. Automated checks use synthetic projects. Compatibility with the author's projects is unverified.
 
-## Interpret a report
+## Compare two projects
+
+Use two closed local copies. Either argument can be a package or its binder file. The first is **A**, the second **B**. These commands work with the invented projects after `mvn clean verify`.
+
+```sh
+java -jar target/tomoe.jar compare "examples/Example.scriv" "examples/Companion.scriv"
+java -jar target/tomoe.jar compare "examples/Example.scriv" "examples/Companion.scriv" --format json
+java -jar target/tomoe.jar compare "examples/Example.scriv" "examples/Companion.scriv" --diff A:3 B:2
+```
+
+The example finds three exact copies of a note and a fourth with different spacing. The variant shares paragraph 1. The diff prints both versions of paragraph 2 and isolates the sentence present in B. Try `--diff A:2 B:4` for a one-paragraph revision without a shared paragraph.
+
+For your own projects, replace both example paths. Read the report first and select IDs from that scan. Each ID refers to one data file, so a folder's main text and notes have separate IDs. The full JSON lists every ID, including unique documents available for manual comparison. Either selected file can come from either input. Only an explicit `--diff` prints extracted wording. Add `--format json` to save a structured diff locally.
+
+### Coverage and matches
+
+- Each input accounts for each inventoried file once, by status and by role. **Extracted** files have nonblank text. **Empty** includes blank text and zero-byte writing files. Known attachments are **excluded**. **Unsupported**, **ambiguous** and **failed** entries carry a reason and yield exit 1, as do inventory warnings. Trash appears in coverage. Its extracted text is available for manual diffs and excluded from automatic matches and word totals.
+- Exact groups use the full extracted string. Normalization groups identify additional matches after Unicode NFC, consistent line endings and collapsing horizontal whitespace, including trimming paragraph edges. Blank paragraphs, punctuation, case and accents remain significant. A group can repeat within A, within B and across both projects. Every occurrence keeps its binder path, item key, native ID, file role and relative file path.
+- Overlap candidates share at least one nonblank normalized paragraph. They are ranked by shared words. Identical normalized documents share one set of paragraph positions with every occurrence listed. A paragraph appearing in more than eight distinct normalized texts nominates one group. For any nominated pair or group, the report shows all passages common to its members. Paragraph numbers start at 1. For repeated lines, the first occurrences up to the smallest count are shared, and surplus occurrences remain in the unmatched ranges. Overlap can find reordered passages. The explicit diff aligns original paragraphs in order and also shows word changes for single-paragraph replacements.
+- The example has **96 eligible words**, or **51 words** if each normalized document appeared once. That hypothetical reduction of **45 words** counts whole documents only. A word is a run of Unicode letters, combining marks or numbers starting with a letter or number. Internal straight and curly apostrophes join words. Both totals use the same count.
+
+Comparison JSON version 1 contains `inputs` (file records, status and role counts, issues), `totals`, `exactGroups`, `normalizationGroups` and `overlaps`. Each overlap member links file IDs to paragraph hits and inclusive shared and unmatched ranges. The terminal previews up to eight entries per list and reports any omitted count. Exit codes are 0 for complete, 1 for partial and 2 for a fatal input or command error.
+
+### Extraction limits
+
+Comparison reads the inventory's primary text, notes and synopses, including those on folders. Plain text supports strict UTF-8 and BOM-marked UTF-16. The JDK RTF reader handles Western RTF 1 body text, Unicode escapes, formatting and paragraph breaks. Complex destinations such as fields, embedded objects, footnotes and tables, and unsupported code pages, produce a coverage issue. Formatting is discarded. Extraction runs in memory with a 32 MiB limit per writing file. Ordinary reports still contain private titles and filenames.
+
+Real-project compatibility and a visual comparison with Scrivener are pending. On first use, inventory each closed copy, review its warnings and spot-check a note and its paragraph positions against Scrivener.
+
+## Interpret an inventory
 
 | Exit | Meaning |
 | --- | --- |
@@ -56,6 +85,6 @@ Files with no matching item appear under **Unassociated data files**. Files matc
 
 ### Limits
 
-The reader targets Scrivener 3's 2.x binder XML and UUID data directories. It skips symbolic links, including links in the supplied path, and rejects DTDs. Use a filesystem with Java secure directory stream support, such as a local Mac volume. Scan a closed copy for consistent results. Format labels come from filenames. The probe checks access only and does not validate, extract or convert document contents.
+The reader targets Scrivener 3's 2.x binder XML and UUID data directories. It skips symbolic links, including links in the supplied path, and rejects DTDs. Use a filesystem with Java secure directory stream support, such as a local Mac volume. Scan a closed copy for consistent results. Format labels come from filenames. The inventory probe checks access only and does not validate, extract or convert document contents.
 
-[Concept](CONCEPT.md) · [Architecture](ARCHITECTURE.md) · [CODEX-001 commission](CODEX-001-scrivener-inventory.md)
+[Concept](CONCEPT.md) · [Architecture](ARCHITECTURE.md) · [CODEX-001](CODEX-001-scrivener-inventory.md) · [CODEX-002](CODEX-002-extraction-and-deduplication.md)

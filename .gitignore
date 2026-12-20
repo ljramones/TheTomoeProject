@@ -5,3 +5,5 @@
 *.scrivx
 !examples/Example.scriv/Example.scrivx
 /private/
+!examples/Companion.scriv/
+!examples/Companion.scriv/Companion.scrivx

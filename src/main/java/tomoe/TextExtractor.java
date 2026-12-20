@@ -1,0 +1,156 @@
+package tomoe;
+
+import javax.swing.text.BadLocationException;
+import javax.swing.text.rtf.RTFEditorKit;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+final class TextExtractor {
+    private static final Charset WINDOWS_1252 = Charset.forName("windows-1252");
+    private static final Pattern C1 = Pattern.compile("[\\u0080-\\u009f]");
+    private static final Set<String> RTF_METADATA = Set.of("expandedcolortbl", "generator",
+            "listtable", "listoverridetable", "latentstyles", "rsidtbl");
+    private static final int MAX_BYTES = 32 * 1024 * 1024;
+    private static final Pattern RTF_TOKEN = Pattern.compile("[{}]|\\\\(?:([a-zA-Z]+)(-?\\d+)?|'([a-fA-F0-9]{2})|(?s:.))");
+    private static final Set<String> COMPLEX_RTF = Set.of("bin", "object", "pict", "field", "footnote",
+            "annotation", "upr", "trowd", "NeXTGraphic", "header", "footer", "headerl", "headerr",
+            "headerf", "footerl", "footerr", "footerf", "shp", "mac", "pc", "pca", "next");
+
+    static final class Unsupported extends ScanFailure {
+        Unsupported(String reason) { super(reason); }
+    }
+
+    static TextContent read(Directory pkg, Inventory.DataFile file) throws IOException, ScanFailure {
+        // The inventory supplies the relative path; no binder ID or title is used for lookups.
+        byte[] bytes = readBytes(pkg, Path.of(file.path()));
+        if (file.size() != null && file.size() != bytes.length) {
+            throw new ScanFailure("File size changed during comparison.");
+        }
+        String text = switch (file.format()) {
+            case "txt" -> plainText(bytes);
+            case "rtf" -> bytes.length == 0 ? "" : rtf(bytes);
+            default -> throw new Unsupported("Unsupported text format.");
+        };
+        if (text.codePoints().anyMatch(c -> Character.isISOControl(c) && "\t\r\n\u0085".indexOf(c) < 0)) {
+            throw new ScanFailure("Unexpected control characters in extracted text.");
+        }
+        return TextContent.of(text);
+    }
+
+    private static byte[] readBytes(Directory parent, Path relative) throws IOException, ScanFailure {
+        if (relative.getNameCount() > 1) {
+            try (Directory child = parent.child(relative.getName(0))) {
+                return readBytes(child, relative.subpath(1, relative.getNameCount()));
+            }
+        }
+        var attrs = parent.attributes(relative);
+        if (!attrs.isRegularFile()) throw new ScanFailure("File is no longer regular.");
+        if (attrs.size() > MAX_BYTES) throw new ScanFailure("Text file exceeds the 32 MiB extraction limit.");
+        try (var stream = parent.read(relative)) {
+            byte[] bytes = stream.readNBytes(MAX_BYTES + 1);
+            if (bytes.length > MAX_BYTES) throw new ScanFailure("Text file exceeds the 32 MiB extraction limit.");
+            return bytes;
+        }
+    }
+
+    static String plainText(byte[] bytes) throws ScanFailure {
+        var charset = StandardCharsets.UTF_8;
+        if (bytes.length >= 2 && ((bytes[0] == -2 && bytes[1] == -1) || (bytes[0] == -1 && bytes[1] == -2))) {
+            charset = StandardCharsets.UTF_16;
+        }
+        try {
+            String result = charset.newDecoder().decode(ByteBuffer.wrap(bytes)).toString();
+            return charset == StandardCharsets.UTF_8 && result.startsWith("\ufeff") ? result.substring(1) : result;
+        } catch (CharacterCodingException e) {
+            throw new ScanFailure("Invalid UTF-8 or BOM-marked UTF-16 text.");
+        }
+    }
+
+    static String rtf(byte[] bytes) throws ScanFailure {
+        // Keep the byte representation reversible for the JDK's byte-oriented parser.
+        String source = new String(bytes, StandardCharsets.ISO_8859_1).stripTrailing();
+        String marker = "TomoeEndOfBody";
+        String marked = prepareRtf(source, marker);
+        var parser = new RTFEditorKit();
+        var doc = parser.createDefaultDocument();
+        try {
+            parser.read(new ByteArrayInputStream(marked.getBytes(StandardCharsets.ISO_8859_1)), doc, 0);
+            String text = doc.getText(0, doc.getLength());
+            text = C1.matcher(text).replaceAll(m -> new String(new byte[]{(byte) m.group().charAt(0)}, WINDOWS_1252));
+            if (!text.endsWith(marker + "\n") || text.contains("\ufffd")
+                    || text.codePoints().anyMatch(c -> c >= 0xd800 && c <= 0xdfff)) throw invalidRtf();
+            return text.substring(0, text.length() - marker.length() - 1);
+        } catch (IOException | BadLocationException | RuntimeException e) {
+            throw invalidRtf();
+        }
+    }
+
+    private static String prepareRtf(String source, String marker) throws ScanFailure {
+        if (!source.startsWith("{\\rtf1") || source.length() < 7 || Character.isDigit(source.charAt(6))) {
+            throw new ScanFailure("Expected an RTF version 1 document.");
+        }
+        // Swing recovers silently from truncated groups and drops some text-bearing destinations.
+        // Check structure and known unsupported constructs before accepting its output.
+        int depth = 0;
+        boolean optionalDestination = false;
+        StringBuilder prepared = new StringBuilder(source.length());
+        var tokens = RTF_TOKEN.matcher(source);
+        while (tokens.find()) {
+            String control = tokens.group(1);
+            if (optionalDestination && (control == null || !RTF_METADATA.contains(control))) {
+                throw new Unsupported("Unsupported optional RTF destination.");
+            }
+            optionalDestination = tokens.group().equals("\\*");
+            switch (tokens.group()) {
+                case "{" -> depth++;
+                case "}" -> {
+                    if (--depth == 0 && tokens.end() != source.length()) throw invalidRtf();
+                }
+                case "\\'" -> throw invalidRtf();
+                default -> {
+                    if (control != null) checkControl(control, tokens.group(2));
+                }
+            }
+            // The JDK's legacy \\ansi table drops some smart quotes. Its ansicpg table
+            // passes these bytes through, so decode that range with the declared Western charset.
+            if (tokens.group().equals("\\ansi")) tokens.appendReplacement(prepared, Matcher.quoteReplacement("\\ansicpg1252"));
+        }
+        tokens.appendTail(prepared);
+        if (depth != 0 || !source.endsWith("}")) throw invalidRtf();
+
+        // Swing appends a synthetic LF to an unterminated paragraph. A marker in a final
+        // group distinguishes it from an authored final \par, even in an empty document.
+        prepared.setLength(prepared.length() - 1);
+        return prepared.insert(6, "\\ansicpg1252").append('{').append(marker).append("}}").toString();
+    }
+
+    private static void checkControl(String control, String argument) throws ScanFailure {
+        if (COMPLEX_RTF.contains(control)) throw new Unsupported("Unsupported RTF destination or character set.");
+        if ((control.equals("ansicpg") || control.equals("cpg")) && !"1252".equals(argument)) {
+            throw new Unsupported("Unsupported RTF code page.");
+        }
+        if (control.equals("fcharset") && !"0".equals(argument) && !"1".equals(argument)) {
+            throw new Unsupported("Unsupported RTF font character set.");
+        }
+        if (control.equals("u")) {
+            try {
+                int value = Integer.parseInt(argument);
+                if (value < -32768 || value > 65535 || (value >= 128 && value <= 159)) throw invalidRtf();
+            } catch (NumberFormatException e) {
+                throw invalidRtf();
+            }
+        }
+    }
+
+    private static ScanFailure invalidRtf() {
+        return new ScanFailure("Malformed or incompletely decoded RTF.");
+    }
+}

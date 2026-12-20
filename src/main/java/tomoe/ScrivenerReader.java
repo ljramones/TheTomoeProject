@@ -10,10 +10,10 @@ import java.util.Locale;
 
 import static tomoe.Inventory.Issue;
 
-final class ScrivenerReader {
+record ScrivenerReader(Path root, Path selectedBinder) {
     private static final Path DATA = Path.of("Files/Data");
 
-    static Inventory read(Path input) throws ScanFailure {
+    static ScrivenerReader locate(Path input) throws ScanFailure {
         Path absolute = input.toAbsolutePath();
         Path leaf = absolute.normalize().getFileName();
         if (leaf == null) throw new ScanFailure("Expected a .scriv package or a .scrivx file.");
@@ -23,28 +23,37 @@ final class ScrivenerReader {
             throw new ScanFailure("Expected a .scriv package or a .scrivx file.");
         }
         Path root = explicit ? absolute.getParent() : absolute;
-        var issues = new ArrayList<Issue>();
-        try (Directory pkg = Directory.open(root)) {
-            Path xml = explicit ? absolute.getFileName() : selectBinder(pkg, issues);
-            if (!pkg.attributes(xml).isRegularFile()) {
-                throw new ScanFailure("Selected binder must be a regular, non-symlink file.");
-            }
-            Binder binder;
-            try (var in = pkg.read(xml)) {
-                binder = Binder.read(in, xml.toString(), issues);
-            }
-            var scanner = new DataScanner(binder.items(), issues);
-            scanData(pkg, scanner, issues);
-            Path packageName = root.normalize().getFileName();
-            String displayName = packageName == null ? xml.toString() :
-                    packageName.toString().replaceFirst("(?i)\\.scriv$", "");
-            var project = new Inventory.Project(displayName, xml.toString(),
-                    "Binder hierarchy and Files/Data/ only", binder.version(), binder.creator());
-            return Inventory.assemble(project, binder.items(), scanner.files, issues);
+        return new ScrivenerReader(root, explicit ? absolute.getFileName() : null);
+    }
+
+    static Inventory read(Path input) throws ScanFailure {
+        var reader = locate(input);
+        try (var pkg = Directory.open(reader.root())) {
+            return reader.inventory(pkg);
         } catch (IOException e) {
             throw new ScanFailure("Cannot read the selected project or binder. Check the path, permissions, "
                     + "and that the path contains no symbolic links.");
         }
+    }
+
+    Inventory inventory(Directory pkg) throws ScanFailure, IOException {
+        var issues = new ArrayList<Issue>();
+        Path xml = selectedBinder == null ? selectBinder(pkg, issues) : selectedBinder;
+        if (!pkg.attributes(xml).isRegularFile()) {
+            throw new ScanFailure("Selected binder must be a regular, non-symlink file.");
+        }
+        Binder binder;
+        try (var in = pkg.read(xml)) {
+            binder = Binder.read(in, xml.toString(), issues);
+        }
+        var scanner = new DataScanner(binder.items(), issues);
+        scanData(pkg, scanner, issues);
+        Path packageName = root.normalize().getFileName();
+        String displayName = packageName == null ? xml.toString() :
+                packageName.toString().replaceFirst("(?i)\\.scriv$", "");
+        var project = new Inventory.Project(displayName, xml.toString(),
+                "Binder hierarchy and Files/Data/ only", binder.version(), binder.creator());
+        return Inventory.assemble(project, binder.items(), scanner.files, issues);
     }
 
     private static void scanData(Directory pkg, DataScanner scanner, List<Issue> issues)

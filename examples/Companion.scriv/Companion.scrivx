@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ScrivenerProject Version="2.0" Creator="Synthetic fixture">
+  <Binder>
+    <BinderItem UUID="AF000000-0000-4000-8000-000000000001" Type="ResearchFolder"><Title>Harbor notebook</Title>
+      <Children>
+        <BinderItem UUID="AF000000-0000-4000-8000-000000000002" Type="Folder"><Title>Soundings</Title></BinderItem>
+        <BinderItem UUID="AF000000-0000-4000-8000-000000000003" Type="Text"><Title>Buoy survey</Title></BinderItem>
+        <BinderItem UUID="AF000000-0000-4000-8000-000000000004" Type="Text"><Title>Margin copy</Title></BinderItem>
+        <BinderItem UUID="AF000000-0000-4000-8000-000000000005" Type="Text"><Title>Beacon</Title></BinderItem>
+      </Children>
+    </BinderItem>
+    <BinderItem UUID="AF000000-0000-4000-8000-000000000006" Type="TrashFolder"><Title>Discarded</Title>
+      <Children><BinderItem UUID="AF000000-0000-4000-8000-000000000007" Type="Text"><Title>Loose slip</Title></BinderItem></Children>
+    </BinderItem>
+  </Binder>
+</ScrivenerProject>

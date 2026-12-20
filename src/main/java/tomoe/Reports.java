@@ -10,9 +10,9 @@ import static tomoe.Inventory.DataFile;
 import static tomoe.Inventory.Issue;
 
 final class Reports {
-    static void json(Inventory inventory, PrintStream out) {
+    static void json(Object report, PrintStream out) {
         var gson = new GsonBuilder().setPrettyPrinting().serializeNulls().create();
-        out.println(gson.toJson(inventory));
+        out.println(gson.toJson(report));
     }
 
     static void tree(Inventory inventory, PrintStream out) {
