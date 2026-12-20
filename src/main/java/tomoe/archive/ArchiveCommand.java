@@ -112,7 +112,7 @@ public final class ArchiveCommand {
     }
 
     private static String display(String text) {
-        return text.replace("\ufdd0", "[row]")
+        return tomoe.TableAddress.display(text).replace("\ufdd0", "[row]")
                 .replace("\ufdd1", "[cell end]")
                 .replace("\ufdd2", "[row end]")
                 .replaceAll("[\\p{Cntrl}\\p{Zl}\\p{Zp}]", "�");
@@ -204,5 +204,6 @@ public final class ArchiveCommand {
                 hit.get("bodyAvailable").getAsBoolean() ? "" : " · body unavailable",
                 hit.get("reference").getAsString(),
                 hit.has("occurrence") ? "  " + hit.get("occurrence").getAsString() : "");
+        if (hit.has("tableCells")) out.println("    Cells  " + field(hit, "tableCells"));
     }
 }

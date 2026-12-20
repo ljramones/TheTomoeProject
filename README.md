@@ -57,7 +57,11 @@ Comparison JSON version 1 contains `inputs` (file records, status and role count
 
 Comparison reads primary text, notes and synopses, including those on folders. Plain text supports strict UTF-8 and BOM-marked UTF-16. For RTF 1 the JDK reader supplies body text and paragraph breaks. When a file uses multiple encodings, Tomoe decodes byte runs using the active font and respects Unicode escapes and their fallback lengths. Supported font encodings are Windows-1252, MacRoman, Windows-31J, GBK, Big5, Windows-1256 and Windows-1251. An unused font declaration does not prevent extraction. An unknown encoding needed for visible bytes, an invalid byte sequence or an unsupported font selection excludes the file from comparison.
 
-Single-level, left-to-right tables preserve row order, empty cells and paragraph breaks within cells. Three reserved Unicode noncharacters (U+FDD0 through U+FDD2) mark the start of a row, the end of each cell and the end of the row. The markers survive normalization so moving text to another column changes the comparison. A text diff displays them as `[row]`, `[cell end]` and `[row end]`. Authored text containing one of the reserved characters is flagged. Nested tables, merged cells, right-to-left rows and inconsistent row definitions produce a coverage issue for the entire file.
+Single-level, left-to-right tables preserve row order, empty cells and paragraph breaks within cells. Three reserved Unicode noncharacters (U+FDD0 through U+FDD2) mark the start of a row, the end of each cell and the end of the row. The markers survive normalization so moving text to another column changes the comparison. A text diff displays them as `[row]`, `[cell end]` and `[row end]`. Authored text containing one of the reserved characters is flagged. Right-to-left rows and inconsistent row definitions produce a coverage issue for the entire file.
+
+For nested or merged tables, the reader records each physical cell, including blank and covered positions. It accepts leading and trailing nested row properties, horizontal runs and aligned vertical or rectangular spans. A nested row returns to its enclosing cell. Compatibility fallback groups following a nested row are skipped. Covered cells containing text or another table, conflicting definitions, broken spans and unsupported layouts leave the entire file as a coverage gap. Complex layouts are limited to 16 levels, 2,048 columns per row and 100,000 structural events.
+
+Search results identify matching cells. In a text diff or local `show`, `[cell 1:2,3/1:1,2@2,1]` means table 1, row 2, column 3 contains a child table whose row 1, column 2 spans two rows and one column. An address ending in `>2,3` marks a position covered by the anchor at row 2, column 3 of that table. Coordinates start at one. The exact representation encloses addresses between a double U+FDD0 and U+FDD2. Search and word counts omit address text, while comparison retains it. A paragraph continuing inside a cell repeats its address.
 
 Cached hyperlink labels are read locally. Standard wrapped inline images retain their position as U+FFFC, and the report identifies the omitted artwork. Other fields, embedded objects, footnotes and unsupported document code pages produce a coverage issue. Extraction discards visual styling and runs in memory with a 32 MiB limit per writing file. The same size limit applies to the rewritten RTF used for font and table recovery. Ordinary reports contain private titles and filenames.
 
@@ -115,9 +119,39 @@ refresh_book A && refresh_book B
 - Default search covers every current branch outside trash, including research body text. Use `--project`, `--branch`, `--role` and `--label` together. `--branch trash` selects trash explicitly. Use `body` or `primary` for main text and `notes` for author notes. Omit the phrase to browse. Status shows file counts and eligible words grouped by project, branch, role and disposition. The repeated-passage count includes repeated nonblank exact paragraphs, including repeats within one occurrence. Coverage accompanies every search, even when it finds nothing. A project filter scopes coverage to that project.
 - Add and refresh publish one SQLite transaction per project. **Exit 0** means complete publication. **Exit 1** means publication with coverage gaps. **Exit 2** means a fatal command or scan error. A fatal import publishes no changes. Failed directory enumeration or an unreadable binder cannot mark previously seen files missing. A fully enumerated project can publish known unsupported files. Status lists distinct affected files and individual reasons, which can overlap. It records only diagnostics the reader actually emitted.
 - `added` counts new or reappearing files. `changed` counts current files with a new revision, including a changed source trail, disposition or extractor version. `reused` counts current files whose revision remained unchanged. `missing` counts previously current files absent from a complete scan. `failed` counts current failed reads or decodes and is included in `unresolved` alongside unsupported and ambiguous files. `cached` counts files whose fingerprint, extractor version and classification permit the last outcome to be reused. `evaluated` counts fresh dispositions, including exclusions. `revisionsAdded` counts new evidence records. A move may reuse decoding while creating a new location revision.
-- Keep the source closed while importing. Refresh checks source bytes even when size and modification time appear unchanged. The extractor version is part of the cache key. Binary attachments are inventoried and fingerprinted where readable. Their bytes are never stored. Nested and merged table bodies remain unsupported. Author labels overlap and never contribute to measured word totals.
+- Keep the source closed while importing. Refresh checks source bytes even when size and modification time appear unchanged. The extractor version is part of the cache key. Binary attachments are inventoried and fingerprinted where readable. Their bytes are never stored. Author labels overlap and never contribute to measured word totals.
 
 **Back up and restore.** The database holds manuscript text, historical revisions, metadata and author decisions in ordinary SQLite. Keep the database, reports and exports private. The backup command makes a consistent SQLite snapshot and checks integrity and foreign keys on the reopened copy. Copy a verified backup to a separate private backup destination alongside your source backups. To restore, select a fresh destination and run `tomoe backup "$backup" "$fresh"`, then `tomoe status "$fresh"`. A label export carries the archive identity, stable occurrence references and labels. It complements the complete database backup.
+
+### Upgrade an existing CODEX-004 archive
+
+Close both source copies. From the repository root, make a backup with the installed 004 JAR before building the new version. Choose fresh destinations. These commands retain the pre-upgrade snapshot and restore a separate trial database.
+
+```sh
+tomoe() { java -jar target/tomoe.jar archive "$@"; }
+db="workfiles/archives/tomoe.sqlite"
+stamp=$(date +%Y%m%d-%H%M%S)
+before="workfiles/backups/tomoe-before-$stamp.sqlite"
+trial="workfiles/archives/trial-$stamp.sqlite"
+tomoe backup "$db" "$before" && tomoe status "$before" && tomoe backup "$before" "$trial"
+mvn clean verify
+```
+
+Run each refresh individually. Exit 0 means complete publication. On exit 1 inspect that project's remaining gaps before continuing. On exit 2 stop the attempt. Each project's publication is atomic. Check the trial's coverage, old citations and recovered passages before repeating the same operations on the existing database.
+
+```sh
+tomoe refresh "$trial" A
+tomoe status "$trial" --project B
+tomoe refresh "$trial" B
+tomoe status "$trial"
+# After verifying the trial and confirming the source copies and live baseline are unchanged:
+tomoe refresh "$db" A
+tomoe refresh "$db" B
+tomoe status "$db"
+tomoe backup "$db" "workfiles/backups/tomoe-after-$stamp.sqlite"
+```
+
+The 004A fallback runs only after the previous decoder rejects a complex layout. Unchanged successful 004 revisions keep their original citations and extractor provenance. Refresh reevaluates unresolved RTF records under the new rules and preserves earlier gap revisions. No schema migration or project registration is required.
 
 ## Interpret an inventory
 

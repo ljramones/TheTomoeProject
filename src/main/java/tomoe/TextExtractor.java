@@ -24,6 +24,8 @@ final class TextExtractor {
             "\\s*(\\{\\\\\\*\\\\fldinst\\s*\\{?\\s*HYPERLINK(?=\\s))");
     private static final Pattern LINK_RESULT = Pattern.compile("\\s*(\\{\\\\fldrslt(?![A-Za-z]))");
     private static final Pattern PICTURE_BODY = Pattern.compile("\\s*(\\{\\\\pict(?![A-Za-z]))");
+    private static final Pattern COMPLEX_TABLE = Pattern.compile(
+            "\\\\(?:nestcell|nestrow|nesttableprops|clmgf|clmrg|clvmgf|clvmrg|itap(?:[2-9]|[1-9][0-9]+))(?![a-zA-Z])");
     private static final Set<String> RECOVERY_CONTROLS = Set.of("trowd", "intbl", "cell", "cellx", "row",
             "nestrow", "nestcell", "nesttableprops", "itap", "clmgf", "clmrg", "clvmgf", "clvmrg", "rtlrow",
             "af", "dbch", "hich", "loch", "v", "deleted");
@@ -94,10 +96,20 @@ final class TextExtractor {
         String marker = "TomoeEndOfBody";
         String body = prepareBodyGroups(source);
         String marked;
+        RtfRecovery recovery = null;
         try {
             marked = prepareRtf(body, marker, false);
         } catch (NeedsRecovery e) {
-            marked = prepareRtf(new RtfRecovery(body).rewrite(), marker, true);
+            recovery = new RtfRecovery(body, false);
+            String rewritten;
+            try {
+                rewritten = recovery.rewrite();
+            } catch (ScanFailure original) {
+                if (!COMPLEX_TABLE.matcher(body).find()) throw original;
+                recovery = new RtfRecovery(body, true);
+                rewritten = recovery.rewrite();
+            }
+            marked = prepareRtf(rewritten, marker, true);
         }
         var parser = new RTFEditorKit();
         var doc = parser.createDefaultDocument();
@@ -107,7 +119,8 @@ final class TextExtractor {
             text = C1.matcher(text).replaceAll(m -> new String(new byte[]{(byte) m.group().charAt(0)}, WINDOWS_1252));
             if (!text.endsWith(marker + "\n") || text.contains("\ufffd")
                     || text.codePoints().anyMatch(c -> c >= 0xd800 && c <= 0xdfff)) throw invalidRtf();
-            return text.substring(0, text.length() - marker.length() - 1);
+            String extracted = text.substring(0, text.length() - marker.length() - 1);
+            return recovery == null ? extracted : recovery.render(extracted);
         } catch (IOException | BadLocationException | RuntimeException e) {
             throw invalidRtf();
         }
@@ -180,7 +193,7 @@ final class TextExtractor {
         while (tokens.find()) {
             String control = tokens.group(1);
             if (optionalDestination && (control == null || !RTF_METADATA.contains(control))) {
-                if (!recovered && ("falt".equals(control) || "fname".equals(control) || "panose".equals(control))) {
+                if (!recovered && ("falt".equals(control) || "fname".equals(control) || "panose".equals(control) || "nesttableprops".equals(control))) {
                     throw new NeedsRecovery();
                 }
                 throw new Unsupported("Unsupported optional RTF destination.");

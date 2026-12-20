@@ -10,7 +10,8 @@ import java.util.HexFormat;
 
 /** Holds a read-only directory handle for the inventory and its lazily decoded files. */
 public final class ArchiveSource implements AutoCloseable {
-    public static final String VERSION = "scrivener-rtf-003.1";
+    public static final String LEGACY = "scrivener-rtf-003.1";
+    public static final String VERSION = "scrivener-rtf-004a.1";
     private final Directory directory;
     private final Inventory inventory;
     private final Path root;

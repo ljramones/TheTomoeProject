@@ -173,6 +173,10 @@ final class Discovery {
             for (var hit : hits) {
                 String raw = (String) hit.remove("raw");
                 cite(hit, "p" + hit.get("paragraph"));
+                if (raw.contains("\ufdd0\ufdd0")) {
+                    var cells = tomoe.TableAddress.matches(raw, folded, Importer::fold);
+                    if (!cells.isEmpty()) hit.put("tableCells", cells);
+                }
                 groups.computeIfAbsent(raw, k -> new ArrayList<>()).add(hit);
             }
         }

@@ -88,7 +88,7 @@ final class CompareReports {
     }
 
     private static String visible(String text) {
-        return Reports.display(text.replace("\\", "\\\\").replace("\r", "\\r").replace("\n", "\\n")
+        return Reports.display(TableAddress.display(text).replace("\\", "\\\\").replace("\r", "\\r").replace("\n", "\\n")
                 .replace("\t", "\\t").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
                 .replace("\u0085", "\\u0085")
                 .replace("\ufdd0", "[row]").replace("\ufdd1", "[cell end]").replace("\ufdd2", "[row end]"));

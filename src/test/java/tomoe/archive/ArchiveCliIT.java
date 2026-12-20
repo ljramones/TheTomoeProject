@@ -22,6 +22,43 @@ class ArchiveCliIT {
         return out.isBlank() ? new JsonObject() : JsonParser.parseString(out).getAsJsonObject();
     }
 
+    @Test
+    void packagedUpgradePreservesLegacyCitationsAndLabelsAcrossAnInterruptedRefresh() throws Exception {
+        Path root = temp.toRealPath(), file = root.resolve("archive.sqlite");
+        String row = "{\\rtf1\\ansi\\trowd\\clmgf\\cellx40\\clmrg\\cellx80 ";
+        Path a = RecoveryTest.fixture(root, "Left", row + "amber\\cell\\cell\\row}");
+        Path b = RecoveryTest.fixture(root, "Right", row + "blue\\cell uncertain\\cell\\row}");
+        Database.init(file, "test");
+        String occurrence, legacy, other;
+        try (var db = Database.open(file)) {
+            var old = new Importer(db, tomoe.ArchiveSource.LEGACY, (f,e) ->
+                    new tomoe.ArchiveSource.Result("unsupported", "Merged RTF table cells.", null));
+            old.add("A", a);
+            old.add("B", b);
+            occurrence = (String) db.scalar("SELECT occurrence FROM current_file WHERE alias='A'");
+            legacy = (String) db.scalar("SELECT revision FROM current_file WHERE alias='A'");
+            other = (String) db.scalar("SELECT revision FROM current_file WHERE alias='B'");
+            new Discovery(db).label(occurrence, "--add", "research");
+            db.execute("CREATE TRIGGER interrupt BEFORE UPDATE OF head ON occurrence BEGIN SELECT raise(ABORT,'interrupted'); END");
+        }
+        assertFalse(run(2, "refresh", file, "A").get("published").getAsBoolean());
+        try (var db = Database.open(file)) {
+            assertEquals(2, db.number("SELECT count(*) FROM revision"));
+            assertEquals(0, db.number("SELECT count(*) FROM payload"));
+            db.execute("DROP TRIGGER interrupt");
+        }
+        assertEquals(1, run(0, "refresh", file, "A").get("evaluated").getAsInt());
+        var hit = firstSource(run(0, "search", file, "amber", "--label", "research"));
+        assertEquals(occurrence, hit.get("occurrence").getAsString());
+        assertEquals("1:1,1@1,2", hit.getAsJsonArray("tableCells").get(0).getAsString());
+        assertFalse(run(0, "show", file, legacy + ":title").get("current").getAsBoolean());
+        assertTrue(run(0, "show", file, other + ":title").get("current").getAsBoolean());
+        assertEquals(0, run(0, "search", file, "1:1,1").getAsJsonArray("passageGroups").size());
+        assertEquals(1, run(1, "refresh", file, "B").get("unresolved").getAsInt());
+        assertEquals(0, run(1, "refresh", file, "B").get("evaluated").getAsInt());
+        assertEquals(0, run(0, "refresh", file, "A").get("revisionsAdded").getAsInt());
+    }
+
     private Path copy(String alias) throws Exception {
         Path source = Path.of("examples/archive/Ferry" + alias + ".scriv"),
              dest = temp.toRealPath().resolve(source.getFileName());

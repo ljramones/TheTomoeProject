@@ -28,6 +28,8 @@ final class RtfRecovery {
             134, "GBK", 136, "Big5", 178, "windows-1256", 204, "windows-1251");
 
     private final String source;
+    private final RtfTables tables;
+    private int propertiesDepth = -1;
     private final StringBuilder out = new StringBuilder();
     private final ByteArrayOutputStream bytes = new ByteArrayOutputStream();
     private final Map<Integer, Integer> fonts = new HashMap<>();
@@ -39,7 +41,12 @@ final class RtfRecovery {
     private boolean row, cellBody;
     private int columns, cells, previousEdge;
 
-    RtfRecovery(String source) { this.source = source; }
+    RtfRecovery(String source, boolean complex) {
+        this.source = source;
+        this.tables = complex ? new RtfTables(out) : null;
+    }
+
+    String render(String text) throws ScanFailure { return tables == null ? text : tables.render(text); }
 
     String rewrite() throws ScanFailure {
         Matcher t = TOKEN.matcher(source);
@@ -54,7 +61,17 @@ final class RtfRecovery {
                     var dest = DESTINATION.matcher(source).region(t.start(), source.length());
                     if (dest.lookingAt()) {
                         String destination = dest.group(2);
-                        if (METADATA.contains(destination)) {
+                        if (tables != null && destination.equals("nesttableprops")) {
+                            tables.beginProperties();
+                            propertiesDepth = groups.size()+1;
+                            pos = dest.end();
+                            t.region(pos, source.length());
+                        } else if (tables != null && destination.equals("nonesttables")) {
+                            if (!tables.maySkipFallback()) throw new TextExtractor.Unsupported("Orphan nested table fallback.");
+                            pos = TextExtractor.groupEnd(source, t.start());
+                            t.region(pos, source.length());
+                            continue;
+                        } else if (METADATA.contains(destination)) {
                             pos = TextExtractor.groupEnd(source, t.start());
                             if ("fonttbl".equals(destination)) readFonts(dest.end(), pos - 1);
                             t.region(pos, source.length());
@@ -69,6 +86,10 @@ final class RtfRecovery {
                     out.append('{');
                 } else {
                     if (groups.isEmpty()) throw invalid();
+                    if (groups.size() == propertiesDepth) {
+                        tables.endProperties();
+                        propertiesDepth = -1;
+                    }
                     state = groups.pop();
                     out.append('}');
                     if (groups.isEmpty() && pos != source.length()) throw invalid();
@@ -97,6 +118,7 @@ final class RtfRecovery {
         }
         flush();
         if (pos != source.length() || !groups.isEmpty() || row || out.length() > TextExtractor.MAX_BYTES) throw invalid();
+        if (tables != null) tables.finish();
         return out.toString();
     }
 
@@ -162,6 +184,7 @@ final class RtfRecovery {
     }
 
     private void control(String word, String arg) throws ScanFailure {
+        if (tables != null && tables.control(word, arg, hidden())) return;
         switch (word) {
             case "rtf" -> {
                 if (!"1".equals(arg)) throw invalid();
@@ -236,6 +259,7 @@ final class RtfRecovery {
     static boolean boundary(int c) { return c >= ROW_START && c <= ROW_END; }
 
     private void bodyPosition() throws ScanFailure {
+        if (tables != null) { tables.visible(); return; }
         if (row && (columns == 0 || cells == columns)) throw invalid();
         if (row) cellBody = true;
     }
@@ -245,7 +269,7 @@ final class RtfRecovery {
         out.append("\\u").append((int) (short) c).append(' ');
     }
 
-    private static int number(String value) throws ScanFailure {
+    static int number(String value) throws ScanFailure {
         try { return Integer.parseInt(value); }
         catch (NumberFormatException e) { throw invalid(); }
     }

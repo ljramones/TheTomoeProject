@@ -35,10 +35,10 @@ public record TextContent(String raw, List<String> paragraphs, String normalized
     }
 
     public static boolean blankBody(String normalized) {
-        return normalized.codePoints().allMatch(c -> Character.isWhitespace(c) || RtfRecovery.boundary(c));
+        return TableAddress.searchable(normalized).codePoints().allMatch(c -> Character.isWhitespace(c) || RtfRecovery.boundary(c));
     }
 
     static int wordCount(String text) {
-        return Math.toIntExact(WORD.matcher(text).results().count());
+        return Math.toIntExact(WORD.matcher(TableAddress.searchable(text)).results().count());
     }
 }

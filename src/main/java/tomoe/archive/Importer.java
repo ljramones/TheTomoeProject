@@ -8,6 +8,7 @@ import java.util.*;
 import tomoe.ArchiveSource;
 import tomoe.Inventory;
 import tomoe.TextContent;
+import tomoe.TableAddress;
 
 final class Importer {
     interface Decoder {
@@ -122,8 +123,14 @@ final class Importer {
                 db.update("INSERT INTO occurrence(id,project,identity) VALUES(?,?,?)", occurrence, project,
                         identity);
             var evidence = source.observe(file);
+            // A 004 success follows the unchanged reader. Only earlier RTF gaps can enter the new fallback.
+            String rules = version;
+            if (old != null && ArchiveSource.VERSION.equals(version) && ArchiveSource.LEGACY.equals(old.get("version"))
+                    && evidence.fingerprint() != null && evidence.fingerprint().equals(old.get("fingerprint"))
+                    && file.role().equals(old.get("role")) && file.access().equals(old.get("access"))
+                    && !("rtf".equals(file.format()) && gap(str(old, "status")))) rules = ArchiveSource.LEGACY;
             boolean reuse = old != null && evidence.fingerprint() != null
-                    && evidence.fingerprint().equals(old.get("fingerprint")) && version.equals(old.get("version"))
+                    && evidence.fingerprint().equals(old.get("fingerprint")) && rules.equals(old.get("version"))
                     && file.role().equals(old.get("role")) && file.access().equals(old.get("access"))
                     && (owners.size() > 1) == Objects.equals(old.get("status"), "ambiguous");
             String status;
@@ -147,7 +154,7 @@ final class Importer {
                 if (file.path().equals(issue.path())) reasons.add(issue.reason());
             String observed = JSON.toJson(reasons), location = JSON.toJson(trail);
             boolean same = old != null && Objects.equals(old.get("fingerprint"), evidence.fingerprint())
-                    && version.equals(old.get("version")) && location.equals(old.get("location"))
+                    && rules.equals(old.get("version")) && location.equals(old.get("location"))
                     && file.role().equals(old.get("role")) && file.access().equals(old.get("access"))
                     && status.equals(old.get("status")) && observed.equals(old.get("reasons"))
                     && Objects.equals(payload, old.get("payload"));
@@ -164,7 +171,7 @@ final class Importer {
                 db.update("""
                         INSERT INTO revision(id,occurrence,fingerprint,version,binder,location,path,branch,role,format,access,
                         status,extraction_reason,reasons,title,folded_title,payload) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
-                        """, revision, occurrence, evidence.fingerprint(), version, snapshot, location,
+                        """, revision, occurrence, evidence.fingerprint(), rules, snapshot, location,
                         file.path(), trail.branch(), file.role(), file.format(), file.access(), status,
                         extractionReason, observed, trail.title(), fold(trail.title()), payload);
                 db.update("UPDATE occurrence SET head=?,present=1 WHERE id=?", revision, occurrence);
@@ -194,7 +201,7 @@ final class Importer {
                 insert.setInt(1, key);
                 insert.setInt(2, ++n);
                 insert.setString(3, raw);
-                insert.setString(4, fold(raw));
+                insert.setString(4, fold(TableAddress.searchable(raw)));
                 insert.setBoolean(5, !TextContent.blankBody(TextContent.of(raw).normalized()));
                 insert.addBatch();
             }
