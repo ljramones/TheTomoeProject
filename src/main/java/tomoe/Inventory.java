@@ -4,21 +4,21 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-record Inventory(int formatVersion, Project project, List<Item> items, List<DataFile> files,
+public record Inventory(int formatVersion, Project project, List<Item> items, List<DataFile> files,
                  List<Issue> issues, Summary summary) {
 
-    record Project(String displayName, String binder, String scope, String version, String creator) {}
+    public record Project(String displayName, String binder, String scope, String version, String creator) {}
 
-    record Item(int key, String nativeId, Integer parentKey, int position, String type,
+    public record Item(int key, String nativeId, Integer parentKey, int position, String type,
                 String title, List<String> files) {}
 
     // More than one candidate means the file could not be assigned to a unique item.
-    record DataFile(String path, String role, String format, Long size, String access,
+    public record DataFile(String path, String role, String format, Long size, String access,
                     List<Integer> candidateItemKeys) {}
 
-    record Issue(String reason, Integer itemKey, String path) {}
+    public record Issue(String reason, Integer itemKey, String path) {}
 
-    record Summary(int binderItems, Map<String, Integer> itemsByType, int dataFiles,
+    public record Summary(int binderItems, Map<String, Integer> itemsByType, int dataFiles,
                    Map<String, Integer> filesByAccess, int unassociatedFiles,
                    int ambiguousFiles, int issueCount) {}
 

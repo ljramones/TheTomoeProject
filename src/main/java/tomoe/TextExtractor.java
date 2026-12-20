@@ -41,6 +41,10 @@ final class TextExtractor {
         if (file.size() != null && file.size() != bytes.length) {
             throw new ScanFailure("File size changed during comparison.");
         }
+        return decode(file, bytes);
+    }
+
+    static TextContent decode(Inventory.DataFile file, byte[] bytes) throws ScanFailure {
         String text = switch (file.format()) {
             case "txt" -> plainText(bytes);
             case "rtf" -> bytes.length == 0 ? "" : rtf(bytes);
@@ -55,7 +59,7 @@ final class TextExtractor {
         return TextContent.of(text);
     }
 
-    private static byte[] readBytes(Directory parent, Path relative) throws IOException, ScanFailure {
+    static byte[] readBytes(Directory parent, Path relative) throws IOException, ScanFailure {
         if (relative.getNameCount() > 1) {
             try (Directory child = parent.child(relative.getName(0))) {
                 return readBytes(child, relative.subpath(1, relative.getNameCount()));

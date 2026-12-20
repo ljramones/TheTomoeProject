@@ -1,6 +1,6 @@
 # The Tomoe Project
 
-Tomoe inventories one Scrivener 3 project or compares the writing in two projects on your Mac. The tree follows the binder from top to bottom, including research and trash. Under each item, it lists the files it found and whether it could read a byte. The scan runs locally and opens the project read-only.
+Tomoe inventories Scrivener 3 projects, compares the writing in two books and searches a persistent local archive on your Mac. The tree follows the binder from top to bottom, including research and trash. Under each item, it lists the files it found and whether it could read a byte. The scan runs locally and opens the project read-only.
 
 ## Build and try the example
 
@@ -63,6 +63,62 @@ Cached hyperlink labels are read locally. Standard wrapped inline images retain 
 
 Package-level compatibility checks have run on local Scrivener 3 copies. Recovered wording, paragraphs and table cell positions were checked against Apple's local RTF reader. A visual comparison in Scrivener remains pending. On first use, inventory each closed copy, review its warnings and spot-check a note and its paragraph positions against Scrivener.
 
+## Search a local archive
+
+An archive belongs to one universe. Register each closed project with an alias. After import, search, show, labels, status and backup work with the source copies offline. A different universe gets its own database.
+
+From the repository root, run this session with the **invented demo projects**. Use a fresh demo database for the first three commands. Init, backup and label export refuse existing destinations.
+
+```sh
+mvn clean verify
+tomoe() { java -jar target/tomoe.jar archive "$@"; }
+demo="workfiles/archives/ferry-demo.sqlite"
+tomoe init "$demo" --universe ferry-demo
+tomoe add "$demo" A examples/archive/FerryA.scriv
+tomoe add "$demo" B examples/archive/FerryB.scriv
+tomoe status "$demo"
+tomoe search "$demo" "winter ferry"
+```
+
+The shared paragraph has two citations. The ticket paragraphs form separate results because one copy has an extra sentence. Search returns source metadata and references. Explicitly use `show` to read text and the neighboring paragraphs. Use a reference and an occurrence ID from your own result in the following commands.
+
+```sh
+tomoe show "$demo" "<passage-reference>"
+tomoe label "$demo" "<occurrence-id>" --add worldbuilding
+tomoe label "$demo" "<occurrence-id>" --add planning
+tomoe label "$demo" "<occurrence-id>"
+tomoe search "$demo" "winter ferry" --label worldbuilding --project A
+tomoe search "$demo" --label planning
+tomoe label "$demo" "<occurrence-id>" --remove planning
+tomoe search "$demo" --label unclassified --branch research --role body --format json
+tomoe refresh "$demo" A
+tomoe export-labels "$demo" workfiles/reports/ferry-demo-labels.json
+tomoe backup "$demo" workfiles/backups/ferry-demo-copy.sqlite
+```
+
+**Use your own archive.** The local Tomoe database uses `workfiles/archives/tomoe.sqlite`. For an existing database, start with `status` or `search`. For a fresh universe, use a new database filename, run `init` and supply each source's package or explicit binder to `add`. Each alias and source package may be registered once per archive. This shell example continues after an import with known gaps and stops on a fatal import.
+
+```sh
+db="workfiles/archives/tomoe.sqlite"
+tomoe status "$db" --format json
+tomoe status "$db" --project A --reason nested
+tomoe search "$db" "your phrase" --branch research --role body
+refresh_book() { tomoe refresh "$db" "$1" || [ "$?" -eq 1 ]; }
+refresh_book A && refresh_book B
+```
+
+### What the archive preserves
+
+- A file occurrence belongs to one project and binder owner. Its labels follow reliable binder moves, retitling and edits. Identical copies in other projects have independent IDs. Ambiguous ownership produces a separate entry for review. An unowned or ambiguous entry cannot receive a new label. Available labels are `manuscript`, `worldbuilding`, `research`, `planning`, `exploration` and `authorial-knowledge`.
+- A citation names an immutable revision and a one-based paragraph, for example `r-<uuid>:p2`. Use `:p2-4` for an inclusive range. `show` includes context, the binder trail at that revision, current status and available revisions. Title-only binder items have snapshot references. Missing files and superseded wording remain available through their old citations. A new extraction failure makes the title discoverable with a body-unavailable indicator.
+- Search matches a literal, Unicode case-insensitive phrase within a paragraph or title. Punctuation and spacing are significant. Cell and row boundaries remain distinct, including empty cells. Search cannot join words across cells or paragraphs. Exact paragraphs share a result group with all matching occurrences and positions. The archive retains exact wording, comparison normalization and a separate case-folded search representation. Literal substring search scans stored paragraph keys. It does not read source files.
+- Default search covers every current branch outside trash, including research body text. Use `--project`, `--branch`, `--role` and `--label` together. `--branch trash` selects trash explicitly. Use `body` or `primary` for main text and `notes` for author notes. Omit the phrase to browse. Status shows file counts and eligible words grouped by project, branch, role and disposition. The repeated-passage count includes repeated nonblank exact paragraphs, including repeats within one occurrence. Coverage accompanies every search, even when it finds nothing. A project filter scopes coverage to that project.
+- Add and refresh publish one SQLite transaction per project. **Exit 0** means complete publication. **Exit 1** means publication with coverage gaps. **Exit 2** means a fatal command or scan error. A fatal import publishes no changes. Failed directory enumeration or an unreadable binder cannot mark previously seen files missing. A fully enumerated project can publish known unsupported files. Status lists distinct affected files and individual reasons, which can overlap. It records only diagnostics the reader actually emitted.
+- `added` counts new or reappearing files. `changed` counts current files with a new revision, including a changed source trail, disposition or extractor version. `reused` counts current files whose revision remained unchanged. `missing` counts previously current files absent from a complete scan. `failed` counts current failed reads or decodes and is included in `unresolved` alongside unsupported and ambiguous files. `cached` counts files whose fingerprint, extractor version and classification permit the last outcome to be reused. `evaluated` counts fresh dispositions, including exclusions. `revisionsAdded` counts new evidence records. A move may reuse decoding while creating a new location revision.
+- Keep the source closed while importing. Refresh checks source bytes even when size and modification time appear unchanged. The extractor version is part of the cache key. Binary attachments are inventoried and fingerprinted where readable. Their bytes are never stored. Nested and merged table bodies remain unsupported. Author labels overlap and never contribute to measured word totals.
+
+**Back up and restore.** The database holds manuscript text, historical revisions, metadata and author decisions in ordinary SQLite. Keep the database, reports and exports private. The backup command makes a consistent SQLite snapshot and checks integrity and foreign keys on the reopened copy. Copy a verified backup to a separate private backup destination alongside your source backups. To restore, select a fresh destination and run `tomoe backup "$backup" "$fresh"`, then `tomoe status "$fresh"`. A label export carries the archive identity, stable occurrence references and labels. It complements the complete database backup.
+
 ## Interpret an inventory
 
 | Exit | Meaning |
@@ -91,4 +147,4 @@ Files with no matching item appear under **Unassociated data files**. Files matc
 
 The reader targets Scrivener 3's 2.x binder XML and UUID data directories. It skips symbolic links, including links in the supplied path, and rejects DTDs. Use a filesystem with Java secure directory stream support, such as a local Mac volume. Scan a closed copy for consistent results. Format labels come from filenames. The inventory probe checks access only and does not validate, extract or convert document contents.
 
-[Concept](CONCEPT.md) · [Architecture](ARCHITECTURE.md) · [CODEX-001](CODEX-001-scrivener-inventory.md) · [CODEX-002](CODEX-002-extraction-and-deduplication.md)
+[Concept](CONCEPT.md) · [Architecture](ARCHITECTURE.md) · [CODEX-001](CODEX-001-scrivener-inventory.md) · [CODEX-002](CODEX-002-extraction-and-deduplication.md) · [CODEX-004](CODEX-004-persistent-literary-archive.md)

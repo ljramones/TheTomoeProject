@@ -10,3 +10,9 @@
 
 # Private literary material and working data
 /workfiles/
+
+# Invented archive demonstration projects
+!examples/archive/FerryA.scriv/
+!examples/archive/FerryA.scriv/FerryA.scrivx
+!examples/archive/FerryB.scriv/
+!examples/archive/FerryB.scriv/FerryB.scrivx

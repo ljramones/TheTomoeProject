@@ -25,6 +25,7 @@ final class DataScanner {
             "mp3", "wav", "aif", "aiff", "m4a", "mov", "mp4", "m4v", "webarchive",
             "html", "htm", "doc", "docx", "odt");
 
+    boolean complete = true;
     final List<DataFile> files = new ArrayList<>();
     private final List<Issue> issues;
     private final Map<String, List<Item>> owners = new LinkedHashMap<>();
@@ -54,6 +55,7 @@ final class DataScanner {
         try {
             names = directory.names();
         } catch (IOException e) {
+            complete = false;
             issues.add(new Issue("Unable to list directory. Coverage is incomplete.", null, relative.toString()));
             return;
         }
@@ -63,6 +65,7 @@ final class DataScanner {
             try {
                 attrs = directory.attributes(name);
             } catch (IOException e) {
+                complete = false; // This entry might be a directory.
                 record(path, null, "inaccessible", "Cannot inspect entry.");
                 continue;
             }
@@ -70,6 +73,7 @@ final class DataScanner {
                 try (var child = directory.child(name)) {
                     scan(child, path);
                 } catch (IOException e) {
+                    complete = false;
                     issues.add(new Issue("Cannot open directory. Coverage is incomplete.", null, path.toString()));
                 }
             } else if (attrs.isRegularFile()) {

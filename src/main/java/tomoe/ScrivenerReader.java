@@ -37,6 +37,12 @@ record ScrivenerReader(Path root, Path selectedBinder) {
     }
 
     Inventory inventory(Directory pkg) throws ScanFailure, IOException {
+        return scan(pkg).inventory();
+    }
+
+    record Scan(Inventory inventory, boolean complete) {}
+
+    Scan scan(Directory pkg) throws ScanFailure, IOException {
         var issues = new ArrayList<Issue>();
         Path xml = selectedBinder == null ? selectBinder(pkg, issues) : selectedBinder;
         if (!pkg.attributes(xml).isRegularFile()) {
@@ -47,21 +53,24 @@ record ScrivenerReader(Path root, Path selectedBinder) {
             binder = Binder.read(in, xml.toString(), issues);
         }
         var scanner = new DataScanner(binder.items(), issues);
-        scanData(pkg, scanner, issues);
+        boolean dataPresent = scanData(pkg, scanner, issues);
         Path packageName = root.normalize().getFileName();
         String displayName = packageName == null ? xml.toString() :
                 packageName.toString().replaceFirst("(?i)\\.scriv$", "");
         var project = new Inventory.Project(displayName, xml.toString(),
                 "Binder hierarchy and Files/Data/ only", binder.version(), binder.creator());
-        return Inventory.assemble(project, binder.items(), scanner.files, issues);
+        return new Scan(Inventory.assemble(project, binder.items(), scanner.files, issues),
+                binder.complete() && dataPresent && scanner.complete);
     }
 
-    private static void scanData(Directory pkg, DataScanner scanner, List<Issue> issues)
+    private static boolean scanData(Directory pkg, DataScanner scanner, List<Issue> issues)
             throws IOException, ScanFailure {
         try (var files = openDirectory(pkg, Path.of("Files"), issues)) {
-            if (files == null) return;
+            if (files == null) return false;
             try (var data = openDirectory(files, DATA, issues)) {
-                if (data != null) scanner.scan(data, DATA);
+                if (data == null) return false;
+                scanner.scan(data, DATA);
+                return true;
             }
         }
     }

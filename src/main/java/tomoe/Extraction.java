@@ -75,9 +75,15 @@ record Extraction(Side side, Object packageKey, Map<String, TextContent> documen
         return new Extraction(new Side(label, inv.project(), files, counts, roles, issues), key, documents);
     }
 
-    private record Outcome(String status, String reason, TextContent text) {}
+    record Outcome(String status, String reason, TextContent text) {}
 
     private static Outcome convert(Directory pkg, Inventory.DataFile file) {
+        var disposition = classify(file);
+        if (disposition != null) return disposition;
+        return convertText(file, () -> TextExtractor.read(pkg, file));
+    }
+
+    static Outcome classify(Inventory.DataFile file) {
         if (file.candidateItemKeys().size() > 1) {
             return new Outcome("ambiguous", "Multiple possible binder owners.", null);
         }
@@ -89,8 +95,14 @@ record Extraction(Side side, Object packageKey, Map<String, TextContent> documen
         if (!Set.of("primary", "notes", "synopsis").contains(file.role()) || file.candidateItemKeys().size() != 1) {
             return new Outcome("unsupported", "No supported text role with a unique binder owner.", null);
         }
+        return null;
+    }
+
+    interface ReadText { TextContent get() throws IOException, ScanFailure; }
+
+    static Outcome convertText(Inventory.DataFile file, ReadText read) {
         try {
-            var text = TextExtractor.read(pkg, file);
+            var text = read.get();
             if ("rtf".equals(file.format()) && text.raw().indexOf('\ufffc') >= 0) {
                 if (TextContent.blankBody(text.normalized().replace("\ufffc", ""))) {
                     return new Outcome("excluded", "Inline graphic without comparable body text.", null);

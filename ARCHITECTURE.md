@@ -1,55 +1,75 @@
 # The Tomoe Project — Architecture
 
-[Concept](CONCEPT.md) · [First Codex commission](CODEX-001-scrivener-inventory.md)
+[Concept](CONCEPT.md) · [Codex 004 — Persistent literary archive](CODEX-004-persistent-literary-archive.md)
 
-Tomoe runs locally on the author's Mac. Its first useful output is an ordered map of a single Scrivener project. Eventually it should be possible to start with a scene brief, follow a detail back to a source passage and open the right binder item in the right novel. That round trip guides the design.
+Tomoe helps the author rediscover material scattered across novels and use it to write or direct the next scene. It should be as easy to find an idea that never reached a chapter as a line in the finished manuscript.
 
-## Start with one application
+Imagine a search for **winter ferry**. Three novels contain copies of the same research note. One copy adds a paragraph about a village cut off by ice. An outline proposes a rescue. A private author note explains why the ferry stopped running. The useful result is a short list of related sources with the differences intact. The author can decide whether the rescue belongs in a future book. This example is invented.
 
-Use Java 25 and Maven. Begin with one command-line application, one build and ordinary Java packages. Keep the reader separate from the report writers so both a human and a later import tool can use the same result. Introduce another module or service only when it solves a concrete problem.
+## One local application
 
-| Responsibility | First implementation | Later, when needed |
+Keep Java 25, Maven and a single CLI. The existing inventory and comparison commands remain usable without a database. Add SQLite behind an archive package for repeated use. Keep the existing reader and extractor shared across commands. No server, account, model or network access is needed to work with the archive.
+
+| Part | Responsibility |
+| --- | --- |
+| Source readers | Walk Scrivener in binder order. Preserve hierarchy, roles, attachments and diagnostics. Add other formats as needed. |
+| Extraction and comparison | Preserve extracted wording and paragraph boundaries. Derive separate matching keys for duplicates and overlap. |
+| Archive | Keep local project identities, revision history, extraction coverage and source locations. Publish completed updates atomically. |
+| Author records | Preserve the author's classifications and later decisions independently of generated search data. |
+| Discovery | Search across novels in one universe. Show the passage, its context, related copies and what the search could not cover. |
+| Output | Render the same results for the terminal and JSON. Later assemble cited Markdown briefs for LLMs and production tools. |
+
+Give Tomoe and the independent science-fiction universe associated with *Children of the Pattern* separate archive files. Each command selects one archive. Never search across both automatically. Within Tomoe, a book identifies a source. A character's history may span many books and millennia.
+
+## What a document is and what it means
+
+Keep three questions independent. **Where was it filed?** comes from the binder. **What kind of file is it?** comes from its role and format. **Why did the author keep it?** may require several labels or remain unknown.
+
+| Author label | Meaning | Example |
 | --- | --- | --- |
-| Command line | Accept one project path, select output and report problems | Compare projects, search and prepare briefs |
-| Source readers | Read the Scrivener binder and locate its files | Read Word, PDF and other research sources |
-| Inventory | Represent ordered items, associated files and diagnostics | Track revisions, extract passages and compare copies |
-| Output | Render a readable tree or JSON from the same inventory | Export cited answers, scene briefs and production prompts |
+| Manuscript | Narrative written for a book | A scene at the landing |
+| Worldbuilding | Details of the invented world | A village's winter customs |
+| Research | Material consulted for background | An account of historical ferries |
+| Planning | Intended future story developments | The proposed rescue |
+| Exploration | An alternative still under consideration | A different route across the ice |
+| Authorial knowledge | Private truths or constraints that may never be disclosed | The ferryman's hidden motive |
 
-The first command builds an in-memory inventory and exits. It needs no persistent database, model, network service or account. The sample commands below describe the intended CLI after packaging.
+A research folder can hold all six. A single note can combine research with worldbuilding. Start with optional, overlapping labels on individual source occurrences. A label on one copy never silently spreads to the others. Show unclassified material. Keep measured word totals by branch and file role separate from overlapping label counts.
 
-```sh
-java -jar target/tomoe.jar inventory "/path/to/Novel.scriv"
-java -jar target/tomoe.jar inventory "/path/to/Novel.scriv" --format json
-```
+**Authority and disclosure are separate decisions.** A plan can be abandoned. Research does not establish literary canon. A manuscript can contain an unreliable account. Authorial knowledge can guide an author's continuity check while remaining hidden from a reader or an external production service. Default future outward-facing briefs to excluding private and unresolved material until the author selects what may be shared.
 
 ## Keep the source trail intact
 
-A **project** is a source. A **binder item** is a particular occurrence in that source. A **file** supplies material associated with an item. Keep all three distinct. A folder can have its own text, two scenes can share a title, and one item can have several files.
+Follow a result back through the passage, extracted revision, source file, binder item and registered novel. Preserve parentage, binder order, titles, native IDs and package-relative locations. A folder can contain prose. Two scenes can share a title. Scope native IDs to the registered project because copied projects can share IDs.
 
-Preserve native identifiers, parentage, sibling order, original titles and types, plus package-relative file paths. Display paths help the author navigate. They change when an item moves. When importing multiple projects, scope native item IDs to a locally assigned project identity. Copies of a project may carry the same IDs. Resolve missing or ambiguous identities explicitly.
+A passage citation identifies an immutable extracted revision and a paragraph range. An edited note gets a new revision. The old citation still resolves to its original wording and indicates that a newer version exists. Preserve source locations as they were at the time. A rename or move should retain identity when the evidence is unambiguous. Flag uncertain matches for review.
 
-For example, a note copied into three novels might acquire one extra sentence in the third. A later comparison can store the common text once while retaining three source locations and the added sentence. Preserve the original wording and the location of each occurrence. Use normalized text only for matching. Repetition in dialogue may be intentional.
+Store identical extracted content once where useful and retain each occurrence. Use normalized text only for comparison. A repeated line can be an intentional clue. A variant with an additional sentence must remain accessible in full.
 
-## Grow from inventory to lore
+## Refresh without losing work
 
-1. **Archive.** Add a private local workspace when repeat scans become useful. A small SQLite database is a reasonable starting point. Track source revisions, reuse unchanged extraction work and flag changed or missing evidence. A failed scan must never look like a mass deletion.
-2. **Lore.** Connect entities through claims supported by passages or explicit author decisions. A passage reference needs the project, item, file revision and location within the extracted text. Preserve who made a claim, when it applies in the story and where it becomes known. A legend and an eyewitness account can coexist. Leave unresolved questions visible.
-3. **Retrieval.** Select a universe first, then the work, viewpoint, disclosure point and task. Find relevant passages, group repeated material and assemble a brief within a stated token budget. Include sources, omissions and the tokenizer used. An author checking continuity may see a later revelation that a reader-facing brief must withhold.
-4. **Production.** Turn a selected scene into a shot list and visual references. Record approved choices for reuse in later scenes. Keep those choices separate from literary canon. Start with portable Markdown and JSON for LLMs and tools such as Higgsfield. Add direct integrations only when they save work.
+A refresh compares observed files with the last successful project scan. Reuse extraction only when the source content and extraction rules still match. Update binder locations even when file bytes are unchanged. Track unsupported files and failed extractions so later improvements can recover them.
 
-Tomoe drives these choices. The independent science-fiction universe associated with *Children of the Pattern* can use the same application with a separate workspace. Keep searches, claims, author decisions and generated context within the selected universe. A novel is a source within a universe, never the boundary of a character's history.
+Publish a coherent project update in one transaction. A scan that cannot establish complete membership cannot infer deletions. A changed file that no longer extracts must not present its previous wording as current. Preserve the last good revision with a warning. Keep missing items in history and omit them from ordinary current searches.
 
-## What lives where
+Search indexes can be rebuilt. Historical text, author labels, corrections and decisions may be irreplaceable. Back up the complete archive alongside the original Scrivener projects. Keep author records independently exportable.
 
-| Location | Contents | Care |
-| --- | --- | --- |
-| Author's source folders | Scrivener packages, manuscripts, reference material | Read only. Never reorganize or repair originals. |
-| Local working data | Reports, extracted text, indexes and caches | Keep private and rebuildable from the sources where possible. |
-| Author's creative records | Decisions, corrections, approved visuals and production work | Preserve separately, make exportable and include in backups. |
-| Git repository | Code, documentation and invented test material | Keep real titles, paths, manuscript excerpts and generated personal reports out of Git. |
+## From rediscovery to storytelling
 
-Keep external processing opt-in. A local inventory should work before any model is configured. Later, an LLM may propose a connection and cite its evidence. The author decides what becomes canon.
+| Author's question | What Tomoe should provide |
+| --- | --- |
+| Where did I put that idea? | Search titles and text across novels, narrow by label or source and return exact locations. |
+| What changed between copies? | Group repeated material and let the author inspect the differences in context. |
+| What have I developed but never used? | Later, compare characters, events and worldbuilding with manuscript evidence. Offer candidates and show search gaps. |
+| Could this sustain a spin-off? | Later, bring together an unexplored character, historical event, open plot threads and related research, with evidence for each connection. |
+| What belongs in this shot? | Later, assemble scene text, visible details, approved visual decisions and unresolved questions into a production brief. |
 
-## How we work
+The archive establishes what was found. A later lore layer can distinguish an event, a legend about it, a character's belief and the point at which the reader learns the truth. Connect each claim to passages or explicit author decisions. A missing keyword match alone cannot establish that an idea went unused.
 
-Give Codex one useful outcome, a way to try it and a stopping point. Test the change, commit it and report the command and any limitations. Let the first real inventory guide the next commission. If a source reader misses the author's notes, fix that before optimizing duplicate detection.
+For future LLM requests, select the task, viewpoint, disclosure boundary and token budget before assembling passages. Report omissions and tokenizer choice. Keep adaptation choices separate from literary canon. Start with portable exports for tools such as Higgsfield. External processing remains an explicit author choice.
+
+## Keep the work private and incremental
+
+Use the ignored `workfiles/` tree for private local copies, archive files, backups and reports. Keep every generated file outside the Scrivener packages. Git holds software, documents and invented examples. The originals stay read-only. An ignore rule prevents routine staging and provides no backup.
+
+Build one useful increment at a time. For the archive, success means the author can close the application, return later, find a forgotten note across books and verify the exact passage even after a revision. Test it, commit it locally and choose the next improvement from real use.

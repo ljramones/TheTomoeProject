@@ -7,13 +7,13 @@ import java.util.List;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
-/** Raw extraction lives only in memory. Only an explicit diff renders its contents. */
-record TextContent(String raw, List<String> paragraphs, String normalized, int words) {
+/** Shared exact extraction and derived comparison representation. */
+public record TextContent(String raw, List<String> paragraphs, String normalized, int words) {
     private static final Pattern LINE_END = Pattern.compile("\\r\\n|[\\r\\n\\u0085\\u2028\\u2029]");
     private static final Pattern HORIZONTAL = Pattern.compile("\\h+");
     private static final Pattern WORD = Pattern.compile("[\\p{L}\\p{N}][\\p{L}\\p{M}\\p{N}]*(?:['’][\\p{L}\\p{N}][\\p{L}\\p{M}\\p{N}]*)*");
 
-    static TextContent of(String raw) {
+    public static TextContent of(String raw) {
         var paragraphs = Arrays.asList(LINE_END.split(raw, -1));
         String normalized = paragraphs.stream().map(p -> {
             String nfc = Normalizer.normalize(p, Normalizer.Form.NFC);
@@ -34,7 +34,7 @@ record TextContent(String raw, List<String> paragraphs, String normalized, int w
         return lines;
     }
 
-    static boolean blankBody(String normalized) {
+    public static boolean blankBody(String normalized) {
         return normalized.codePoints().allMatch(c -> Character.isWhitespace(c) || RtfRecovery.boundary(c));
     }
 

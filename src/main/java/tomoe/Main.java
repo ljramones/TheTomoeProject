@@ -14,6 +14,7 @@ public final class Main {
     }
 
     static int run(String[] args, PrintStream out, PrintStream err) {
+        if (args.length > 0 && args[0].equals("archive")) return tomoe.archive.ArchiveCommand.run(args, out, err);
         if (args.length > 0 && args[0].equals("compare")) return CompareCommand.run(args, out, err);
         boolean json = args.length == 4 && args[2].equals("--format") && args[3].equals("json");
         if ((args.length != 2 && !json) || !args[0].equals("inventory")) {

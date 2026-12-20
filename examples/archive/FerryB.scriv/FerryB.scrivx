@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ScrivenerProject Version="2.0"><Binder>
+  <BinderItem ID="draft" Type="DraftFolder"><Title>Draft</Title></BinderItem>
+  <BinderItem ID="research" Type="ResearchFolder"><Title>Field book</Title><Children>
+    <BinderItem ID="ferry-note" Type="Text"><Title>Crossing notes</Title></BinderItem>
+  </Children></BinderItem>
+</Binder></ScrivenerProject>

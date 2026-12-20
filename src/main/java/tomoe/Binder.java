@@ -17,7 +17,7 @@ import java.util.List;
 import static tomoe.Inventory.Issue;
 import static tomoe.Inventory.Item;
 
-record Binder(String version, String creator, List<Item> items) {
+record Binder(String version, String creator, List<Item> items, boolean complete) {
     static Binder read(InputStream input, String filename, List<Issue> issues)
             throws IOException, ScanFailure {
         Element project;
@@ -51,16 +51,18 @@ record Binder(String version, String creator, List<Item> items) {
         var binders = children(project, "Binder");
         if (binders.size() != 1) throw new ScanFailure("Expected exactly one project Binder.");
         var items = new ArrayList<Item>();
-        walk(binders.getFirst(), null, items, issues, filename);
-        return new Binder(version, attribute(project, "Creator"), items);
+        boolean complete = walk(binders.getFirst(), null, items, issues, filename);
+        return new Binder(version, attribute(project, "Creator"), items, complete);
     }
 
-    private static void walk(Element container, Integer parentKey, List<Item> items,
+    private static boolean walk(Element container, Integer parentKey, List<Item> items,
                              List<Issue> issues, String filename) throws ScanFailure {
         int position = 0;
+        boolean complete = true;
         for (Node node = container.getFirstChild(); node != null; node = node.getNextSibling()) {
             if (!(node instanceof Element entry)) continue;
             if (!entry.getTagName().equals("BinderItem")) {
+                complete = false;
                 issues.add(new Issue("Skipped unexpected element in the binder hierarchy.", parentKey, filename));
                 continue;
             }
@@ -82,8 +84,9 @@ record Binder(String version, String creator, List<Item> items) {
             if (subtrees.size() > 1 || !children(entry, "BinderItem").isEmpty()) {
                 throw new ScanFailure("Unsupported child hierarchy at binder item #" + key + ".");
             }
-            if (!subtrees.isEmpty()) walk(subtrees.getFirst(), key, items, issues, filename);
+            if (!subtrees.isEmpty()) complete &= walk(subtrees.getFirst(), key, items, issues, filename);
         }
+        return complete;
     }
 
     private static List<Element> children(Element parent, String tag) {
