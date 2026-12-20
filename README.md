@@ -55,9 +55,13 @@ Comparison JSON version 1 contains `inputs` (file records, status and role count
 
 ### Extraction limits
 
-Comparison reads the inventory's primary text, notes and synopses, including those on folders. Plain text supports strict UTF-8 and BOM-marked UTF-16. The JDK RTF reader handles Western RTF 1 body text, Unicode escapes, formatting and paragraph breaks. Cached hyperlink labels are read locally. Standard wrapped inline images preserve their position as U+FFFC, and their source records identify the omitted artwork. Other fields, embedded objects, footnotes, tables and unsupported code pages produce a coverage issue. Formatting is discarded. Extraction runs in memory with a 32 MiB limit per writing file. Ordinary reports still contain private titles and filenames.
+Comparison reads primary text, notes and synopses, including those on folders. Plain text supports strict UTF-8 and BOM-marked UTF-16. For RTF 1 the JDK reader supplies body text and paragraph breaks. When a file uses multiple encodings, Tomoe decodes byte runs using the active font and respects Unicode escapes and their fallback lengths. Supported font encodings are Windows-1252, MacRoman, Windows-31J, GBK, Big5, Windows-1256 and Windows-1251. An unused font declaration does not prevent extraction. An unknown encoding needed for visible bytes, an invalid byte sequence or an unsupported font selection excludes the file from comparison.
 
-Package-level compatibility checks have run on local Scrivener 3 copies. Visual comparison in Scrivener remains pending. On first use, inventory each closed copy, review its warnings and spot-check a note and its paragraph positions against Scrivener.
+Single-level, left-to-right tables preserve row order, empty cells and paragraph breaks within cells. Three reserved Unicode noncharacters (U+FDD0 through U+FDD2) mark the start of a row, the end of each cell and the end of the row. The markers survive normalization so moving text to another column changes the comparison. A text diff displays them as `[row]`, `[cell end]` and `[row end]`. Authored text containing one of the reserved characters is flagged. Nested tables, merged cells, right-to-left rows and inconsistent row definitions produce a coverage issue for the entire file.
+
+Cached hyperlink labels are read locally. Standard wrapped inline images retain their position as U+FFFC, and the report identifies the omitted artwork. Other fields, embedded objects, footnotes and unsupported document code pages produce a coverage issue. Extraction discards visual styling and runs in memory with a 32 MiB limit per writing file. The same size limit applies to the rewritten RTF used for font and table recovery. Ordinary reports contain private titles and filenames.
+
+Package-level compatibility checks have run on local Scrivener 3 copies. Recovered wording, paragraphs and table cell positions were checked against Apple's local RTF reader. A visual comparison in Scrivener remains pending. On first use, inventory each closed copy, review its warnings and spot-check a note and its paragraph positions against Scrivener.
 
 ## Interpret an inventory
 

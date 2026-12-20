@@ -92,12 +92,12 @@ record Extraction(Side side, Object packageKey, Map<String, TextContent> documen
         try {
             var text = TextExtractor.read(pkg, file);
             if ("rtf".equals(file.format()) && text.raw().indexOf('\ufffc') >= 0) {
-                if (text.normalized().replace("\ufffc", "").isBlank()) {
+                if (TextContent.blankBody(text.normalized().replace("\ufffc", ""))) {
                     return new Outcome("excluded", "Inline graphic without comparable body text.", null);
                 }
                 return new Outcome("extracted", "Inline object positions retained; artwork excluded.", text);
             }
-            return new Outcome(text.normalized().isBlank() ? "empty" : "extracted", null, text);
+            return new Outcome(TextContent.blankBody(text.normalized()) ? "empty" : "extracted", null, text);
         } catch (TextExtractor.Unsupported e) {
             return new Outcome("unsupported", e.getMessage(), null);
         } catch (ScanFailure e) {

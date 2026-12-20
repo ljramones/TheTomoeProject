@@ -75,7 +75,7 @@ record Comparison(int formatVersion, List<Extraction.Side> inputs, Totals totals
             this.text = text;
             String[] paragraphs = text.normalized().split("\n", -1);
             for (int i = 0; i < paragraphs.length; i++) {
-                if (!paragraphs[i].isEmpty()) {
+                if (!TextContent.blankBody(paragraphs[i])) {
                     positions.computeIfAbsent(paragraphs[i], k -> new ArrayList<>()).add(i + 1);
                 }
             }
