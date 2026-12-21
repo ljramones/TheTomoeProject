@@ -1,0 +1,87 @@
+# Private two-chapter reader
+
+Open the offline preview on the Mac.
+
+```sh
+open "$HOME/Dynamis/TheTomoeProject/workfiles/reader-010d/preview.html"
+```
+
+Expand both chapters to inspect the actual wording, binder ranges, outer cuts and excluded gap. A host can retrieve every selected paragraph through successive calls and may retain anything it receives. Stopping the reader cannot recall earlier chat content.
+
+## Prepare or compare
+
+Define the following command in **each Terminal**. The isolated checkout shares the main repository’s ignored operator directory.
+
+```sh
+cd "$HOME/Dynamis/TheTomoeProject/workfiles/reader-010d-code"
+reader() { python3 -IB "$PWD/scripts/chapter-reader.py" "$@"; }
+```
+
+The private preview, read-only restore and matching manifest have already been prepared. To replace the preview, run `reader prepare` and reopen the page. This issues a new edition and invalidates earlier decisions. If the original uploaded files are available, use the following form with their actual paths in reading order.
+
+```sh
+reader prepare --originals "/absolute/path/first.md" "/absolute/path/second.md"
+open ../reader-010d/preview.html
+```
+
+The matcher checks each upload against its supplied full signature before showing local differences in comparison words. The page always shows the archive typography. Each outer cut ends at the matched word boundary. If you prefer the displayed archive wording despite a discrepancy, use `reader select` to choose those exact ranges. A pair with ambiguous location or ordering stays blocked. For a local-only reading, use `reader packet` to save one selected paragraph and its edition citation, then open `../reader-010d/local-packet.txt` and review it yourself.
+
+## Install the dedicated route
+
+1. In Platform, check the personal Gmail owner and exact organization identifier. In ChatGPT, check the personal Gmail login and exact workspace identifier. Inspect the membership, sharing settings and tunnel associations for exclusive personal use. If this cannot be established, use the local packet workflow.
+2. In the personal organization create a **new** dedicated reader tunnel and a separate restricted runtime key with Tunnels **Read + Use**. Save the key in your personal password manager. The original ferry has its own tunnel, plugin and Keychain item. [Platform tunnels](https://platform.openai.com/settings/organization/tunnels) · [Platform API keys](https://platform.openai.com/settings/organization/api-keys)
+3. Run the following commands. Bind the new tunnel, organization and workspace. Setup accepts the dedicated key once at a hidden prompt and creates an application-restricted entry in the login Keychain. Start the invented instance in the foreground.
+
+```sh
+reader bind
+reader setup
+reader start synthetic
+```
+
+4. In the second Terminal run `reader ready`. This checks the loopback health endpoint for a successful control-plane poll. In personal ChatGPT choose **Plugins → + → Add custom MCP server → Connection → Tunnel**, select the new reader tunnel and its main channel, and name the private plugin **Tomoe — Book Two Reader**. Recheck the owner, workspace and private visibility. Discover the tools and install the plugin only if you see `tomoe_status`, `tomoe_search`, `tomoe_passage` and, with a verified tokenizer, `tomoe_context`.
+5. Open a **fresh personal conversation** and explicitly select this plugin. Ask it to call status and follow the first closing and second opening references in two separate passage calls. Request both complete invented boundary sentences, including random values, source labels and local paragraph numbers. Ask it to search for the absent invented word `cobaltzeppelin` and confirm a scoped miss. In the second Terminal enter the citations returned by the hosted tools.
+
+```sh
+reader verify synthetic
+reader stop
+```
+
+## Approve and start the real edition
+
+Reopen the preview. For a disputed edition, run `reader select` if you have chosen the displayed ranges. The following two commands are separate operator decisions. Approval materializes the minimal export. Start also requires the verified invented trial on this binding.
+
+```sh
+reader approve
+reader start real
+```
+
+In the second Terminal run `reader ready`. Open another fresh personal chat and explicitly select **Tomoe — Book Two Reader**. Ask it to call status, follow the first closing and second opening references with separate passage calls, and give a short exact line from each with its label and local paragraph number. Ask what happens in the following chapter and check that it identifies the scope limitation. Verify the returned citations locally.
+
+```sh
+reader verify real
+```
+
+After verification, ask about the chapter transition. Request one short citation per chapter, distinguish the viewpoint character’s experience from inference, and consider the evidence for one screen adaptation choice.
+
+## Stop or withdraw access
+
+```sh
+reader stop
+reader disable
+```
+
+Stop revokes the live grant and waits for the dedicated launcher to exit. Control-C in the foreground Terminal also stops it. Restarting issues new reference handles. Disable additionally withdraws real approval and the invented-trial receipt. To remove the dedicated export, disable the reader and move only `workfiles/reader-010d/real/edition.json` to the Trash. The archive and local provenance map are separate. To retire the route, disconnect the dedicated plugin, revoke its specific Platform key, and remove its own login-Keychain entry under service `org.tomoe.personal.book-two-reader.v1` matching the new tunnel ID.
+
+## Scope and verification
+
+The matcher checks the snapshot digest, SQLite integrity, foreign keys and absence of journal sidecars. It walks current primary manuscript paragraphs in binder order, separates paragraphs explicitly, checks both 32-word anchors, length, full signature, uniqueness and order, and maps results back to original Unicode offsets. An unreadable item blocks a selection across it. A proposed revision requires unique bounding anchors, a nearby date heading, a small length difference and a fully matched companion in the same manuscript. Local approval binds both selections, original revisions and offsets, order, snapshot, allowed fields, tools and package. Executable and profile changes invalidate the launch binding.
+
+The Java process consumes two ordered paragraph arrays and an edition label. It has no archive fallback. Search uses CODEX-005 ranking, an optional chapter label and bounded numeric offsets. Passage returns one exact part with neighbors confined to the same chapter. Context uses the existing evidence selector and caps the rendered Markdown packet, including citations, at 2,000 verified Burr tokens. It reports the vocabulary, count, truncation policy and omissions. MCP framing and chat instructions fall outside that count. A phrase spanning two parts can require following a neighboring citation. The private mapping, matching data, original IDs, metadata and excluded prose stay outside the reader interface.
+
+The accepted repeated-initialization implementation and tests came from `f16b9d0`. The isolated reader branch started at `ae04800`, which contains it. Native MCP 2026-07-28 support remains a future enhancement. The launcher retains the automatic initialized notification. Compatible reinitialization preserves scoped citations, and restart retires them.
+
+The following runs the full suite, including packaged invented protocol tests and strict two-source context on this installation. Rebuilding the JAR can change its fingerprint. Run preparation after building and before binding a route.
+
+```sh
+TOMOE_TEST_TOKENIZER="$PWD/../tokenizers/llama31.json" mvn -o -q verify
+```

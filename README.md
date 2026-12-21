@@ -6,6 +6,8 @@ To try the local MCP server, start with the invented ferry. The walkthrough show
 
 To ask follow-up questions through an assistant, prepare the synthetic author and director profiles. [Connect ChatGPT to the invented ferry](CHATGPT.md)
 
+Preview two exact manuscript ranges offline, then explicitly approve a separate scoped reader. [Private two-chapter reader](CHAPTER-READER.md)
+
 Open the illustrated ferry at midnight, follow a costume detail to its evidence, or print the separately released illustrator card. [Visual bible and colour-change walkthrough](VISUAL-BIBLE.md)
 
 Read the three-scene ferry screenplay, compare two endings and inspect their episode clocks. [Screenwriting and episode planning](SCREENPLAY.md)

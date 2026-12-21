@@ -16,6 +16,7 @@ public final class Main {
     static int run(String[] args, PrintStream out, PrintStream err) {
         if (args.length > 0 && args[0].equals("screenplay")) return tomoe.archive.ScreenplayCommand.run(args, System.in, out, err);
         if (args.length > 0 && args[0].equals("visual")) return tomoe.archive.VisualCommand.run(args, out, err);
+        if (args.length > 0 && args[0].equals("reader")) return tomoe.archive.ChapterReader.run(args, System.in, out, err);
         if (args.length > 0 && args[0].equals("mcp")) return tomoe.archive.McpStdio.run(args, System.in, out, err);
         if (args.length > 0 && args[0].equals("editorial")) return tomoe.archive.EditorialCommand.run(args,out,err);
         if (args.length > 0 && args[0].equals("continuity")) return tomoe.archive.ContinuityCommand.run(args, out, err);

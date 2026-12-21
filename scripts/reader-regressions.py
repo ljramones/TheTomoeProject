@@ -1,0 +1,400 @@
+"""Invented-only packaged acceptance, including cuts inside a shared source paragraph."""
+
+import copy
+import json
+import os
+from pathlib import Path
+import runpy
+import shlex
+import sqlite3
+import subprocess
+import shutil
+import sys
+import tempfile
+from contextlib import closing
+from unittest.mock import patch
+
+scripts = Path(__file__).resolve().parent
+sys.path.insert(0, str(scripts / "reader"))
+import edition  # noqa: E402
+import route  # noqa: E402
+from selection import archive, filehash, locate, signature, tokens, preview  # noqa: E402
+
+host = runpy.run_path(str(scripts / "mcp-hosted-regressions.py"))
+Client, exchange = host["Client"], host["exchange"]
+OUTSIDE = (
+    "OUTERLEFT",
+    "SHAREDLEFT",
+    "SHAREDRIGHT",
+    "OUTERRIGHT",
+    "NOTESONLY",
+    "OTHERDRAFT",
+)
+
+
+def spec(text, date):
+    w = tokens(text)
+    return dict(
+        date=date,
+        count=len(w),
+        full=signature(w),
+        first=signature(w[:32]),
+        last=signature(w[-32:]),
+    )
+
+
+def selection(root):
+    assert tokens("Ａ__ﬀ e\u0301 ß…") == ["a", "ff", "é", "ss"]
+
+    def body(stem):
+        return " ".join(stem + str(i) for i in range(85))
+
+    one = ["Copper Day Café — silver bell. " + body("reed"), "The silver bell stopped"]
+    two = [
+        "Copper Day returns — exactly.",
+        "The silver bell remembered " + body("rope") + " at the quay",
+    ]
+    specs = [spec(" ".join(x), "Copper Day") for x in (one, two)]
+    db = root / "fixture.sqlite"
+    con = sqlite3.connect(db)
+    con.executescript("""create table archive(universe); insert into archive values ('Invented');
+    create table current_file(alias,occurrence,revision,location,access,status,branch,role,payload);
+    create table paragraph(payload,n,raw);""")
+
+    def insert(i, text, branch="manuscript", role="primary"):
+        loc = json.dumps(
+            dict(items=[dict(title="Section " + str(i), key=i)], candidates=[i])
+        )
+        con.execute(
+            "insert into current_file values(?,?,?,?,?,?,?,?,?)",
+            (
+                "X",
+                "original-occ-" + str(i),
+                "private-revision-" + str(i),
+                loc,
+                "readable",
+                "extracted",
+                branch,
+                role,
+                i,
+            ),
+        )
+        con.execute("insert into paragraph values(?,?,?)", (i, 1, text))
+
+    for i, t in enumerate(
+        [
+            "OUTERLEFT " + one[0],
+            one[1] + " SHAREDLEFT SHAREDRIGHT " + two[0],
+            two[1] + " OUTERRIGHT",
+        ],
+        1,
+    ):
+        insert(i, t)
+    insert(5, one[0] + " NOTESONLY " + one[1], "research")
+    insert(6, " ".join(two) + " OTHERDRAFT", "manuscript", "notes")
+    con.commit()
+
+    def fetch():
+        return archive(db, filehash(db), "Invented")
+
+    rows = fetch()
+    match = locate(rows, specs)
+    assert (
+        match["counts"] == [1, 1]
+        and match["gapTokens"] == 2
+        and match["interveningParagraphs"] == 0
+    )
+    data = edition.release(dict(edition="AABBCCDDEEFF", result=match))
+    assert data["chapters"] == [one, two]
+    assert (
+        match["selections"][0]["parts"][-1]["occurrence"]
+        == match["selections"][1]["parts"][0]["occurrence"]
+    )
+    con.execute("update paragraph set raw='NEWEXCLUDED' where payload=5")
+    con.commit()
+    assert (
+        edition.release(dict(edition=data["edition"], result=locate(fetch(), specs)))
+        == data
+    )
+    con.close()
+    dup = copy.deepcopy(rows)
+    dup["Y"] = copy.deepcopy(dup["X"])
+    assert not locate(dup, specs)["selections"]
+    assert not locate(rows, specs[::-1])["selections"]
+    changed = copy.deepcopy(rows)
+    changed["X"][-1]["text"] = changed["X"][-1]["text"].replace(
+        "rope41", "altered word"
+    )
+    drift = locate(changed, specs)
+    assert drift["counts"] == [1, 0] and drift["selections"][1]["match"] == "candidate"
+    changed["X"][-1]["barrier"] = True
+    assert not locate(changed, specs)["selections"]
+    preview(root, match, specs, data["edition"], True)
+    clean((root / "preview.html").read_text())
+    return data
+
+
+def clean(output):
+    assert all(
+        x not in output for x in (*OUTSIDE, "private-revision-", "original-occ-")
+    )
+
+
+def packaged(root, data):
+    dataset = root / "edition.json"
+    path = root / "lease.json"
+    edition.save(dataset, data)
+    java = os.environ.get("JAVA_HOME")
+    java = str(Path(java) / "bin/java") if java else "java"
+    jar = Path(
+        os.environ.get("TOMOE_JAR", scripts.parent / "target/tomoe.jar")
+    ).resolve()
+    cfg = dict(pins=edition.pins([dataset]), supervisor=os.getpid(), generation="trial")
+
+    def client():
+        return closing(
+            Client(
+                path,
+                argv=[java, "-jar", str(jar), "reader", "serve", "--lease", str(path)],
+            )
+        )
+
+    def advertised(c):
+        return {t["name"] for t in c.request("tools/list")["result"]["tools"]}
+
+    edition.save(path, cfg)
+    with client() as c:
+        exchange(c, first=True)
+        assert advertised(c) == {"tomoe_status", "tomoe_search", "tomoe_passage"}
+        c.denied("context", query="silver")
+        old = c.call("status")["chapters"][0]["closing"]["reference"]
+    tokenizer = os.environ.get("TOMOE_TEST_TOKENIZER")
+    if tokenizer:
+        cfg["tokenizer"] = tokenizer
+        cfg["pins"].update(edition.pins([Path(tokenizer)]))
+    edition.save(path, cfg)
+    with client() as c:
+        for i in range(20):
+            exchange(c, first=i == 0)
+            pair = c.call("status")["chapters"]
+            assert len(pair) == 2
+        names = advertised(c)
+        assert ("tomoe_context" in names) == bool(tokenizer)
+        for op in ("graph", "narrative", "review", "visual", "screenplay", "anything"):
+            c.denied(op)
+        c.denied("passage", reference=old)
+        c.denied("passage", reference="foreign")
+        c.denied("search", query="anything", chapter="foreign")
+        c.denied("search", query="bell", cursor="expired")
+        for i, row in enumerate(pair):
+            for edge, index in (("opening", 0), ("closing", -1)):
+                exchange(c)
+                v = c.call("passage", reference=row[edge]["reference"])
+                assert v["source"] == row["source"]
+                original = data["chapters"][i][index]
+                assert (
+                    original.startswith(v["text"])
+                    if edge == "opening"
+                    else original.endswith(v["text"])
+                )
+            ref = row["opening"]["reference"]
+            joined = [""] * len(data["chapters"][i])
+            while ref:
+                v = c.call("passage", reference=ref)
+                assert v["source"] == row["source"]
+                joined[v["paragraph"] - 1] += v["text"]
+                ref = v["next"]
+            assert joined == data["chapters"][i]
+        search = dict(query="silver bell", limit=1)
+        r = c.call("search", **search)
+        ref = r["matches"][0]["reference"]
+        exchange(c)
+        assert "silver bell" in c.call("passage", reference=ref)["text"]
+        next_page = c.call("search", **search, offset=r["nextOffset"])
+        assert next_page["matches"][0]["reference"] != ref
+        assert c.call("search", query="absentcanary")["matches"] == []
+        hits = c.call("search", query="bell", chapter=pair[1]["source"])["matches"]
+        assert hits and all(x["source"] == pair[1]["source"] for x in hits)
+        if tokenizer:
+            packet = c.call("context", query="silver bell", tokens=2000)
+            assert 0 < packet["tokens"] <= 2000 and all(
+                p["source"] in packet["packet"] for p in pair
+            )
+            assert (
+                "BurrToken/" in packet["vocabulary"] and packet["omissions"] is not None
+            )
+            assert c.call("context", query="silver bell", tokens=1)["tokens"] == 0
+            c.denied("context", query="silver", tokens=2001)
+        clean(b" ".join(c.wire).decode())
+        edition.save(dataset, dict(data, edition="112233445566"))
+        c.denied("passage", reference=ref)
+        edition.save(dataset, data)
+        path.unlink()
+        c.denied("status")
+    edition.save(path, cfg)
+    with client() as c:
+        exchange(c, first=True)
+        c.denied("passage", reference=ref)
+
+
+def permissions(root, data):
+    # Operator state transitions use only this temporary invented fixture.
+    folder = root / "real"
+    folder.mkdir()
+    r = root / "route"
+    r.mkdir()
+    edition.save(r / "installed.json", {})
+    p = dict(
+        edition=data["edition"],
+        tools=edition.TOOLS,
+        fields=edition.FIELDS,
+        pins={},
+        inputs={},
+        result=dict(
+            status="selection required",
+            selections=[
+                dict(parts=[dict(text=t) for t in chapter])
+                for chapter in data["chapters"]
+            ],
+        ),
+    )
+    edition.bind_preview(root, p)
+    p = edition.load(root / "proposal.json")
+
+    def refused(action):
+        try:
+            action()
+        except (ValueError, FileNotFoundError):
+            return
+        raise AssertionError("Unverified operation succeeded")
+
+    with patch.object(edition, "confirm", lambda *_: None):
+        refused(lambda: edition.decision(root, "approve"))
+        assert not (folder / "edition.json").exists()
+        edition.decision(root, "select")
+        edition.decision(root, "approve")
+        assert (
+            edition.checked_real(root) == p
+            and edition.load(folder / "edition.json") == data
+        )
+        with patch.object(route, "binding", return_value=({"pins": {}}, {})):
+            refused(lambda: route.grant(root, "real"))
+        edition.save(r / "installed.json", {"replacement": True})
+        refused(lambda: edition.checked_real(root))
+        edition.save(r / "installed.json", {})
+        edition.save(root / "proposal.json", dict(p, fields=["changed"]))
+        refused(lambda: edition.checked_real(root))
+        route.stop(root, True)
+        assert not (folder / "approval.json").exists()
+
+
+def scoped_install(root, data):
+    # Build the actual binding against a disposable invented archive. Exercise the
+    # YAML upstream locally without calling the credential helper or tunnel daemon.
+    work = root / "fixture-install"
+    work.mkdir()
+    restore = work / "restore.sqlite"
+    shutil.copyfile(root / "fixture.sqlite", restore)
+    specs = [spec(" ".join(chapter), "Copper Day") for chapter in data["chapters"]]
+    edition.save(
+        work / "input.json",
+        dict(snapshot=filehash(restore), universe="Invented", chapters=specs),
+    )
+    originals = [work / "first.md", work / "second.md"]
+    for path, chapter in zip(originals, data["chapters"]):
+        path.write_text("\n".join(chapter))
+    edition.prepare(work, originals)
+    prop = edition.proposal(work)
+    clean((work / "preview.html").read_text())
+    assert prop["result"]["status"] == "verified"
+    assert not (work / "real/edition.json").exists()
+    with (
+        patch.object(route, "confirm", lambda *_: None),
+        patch(
+            "builtins.input",
+            side_effect=["tunnel_" + "a" * 32, "org-invented", "ws-invented"],
+        ),
+    ):
+        route.bind(work)
+    trial, _ = route.grant(work, "synthetic")
+    assert str(work / "real/edition.json") not in trial["pins"]
+    with patch.object(edition, "confirm", lambda *_: None):
+        edition.decision(work, "approve")
+    edition.save(work / "route/trial.json", route.trial_stamp(work))
+    grant, monitored = route.grant(work, "real")
+    assert str(restore) in monitored and str(restore) not in grant["pins"]
+    assert str(work / "proposal.json") not in grant["pins"]
+    lease = work / "real/lease.json"
+    edition.save(lease, grant)
+    profile = work / "route/profiles/reader-real.yaml"
+    command = next(
+        line.split("command: ", 1)[1]
+        for line in profile.read_text().splitlines()
+        if "command: " in line
+    )
+    with closing(Client(lease, argv=shlex.split(json.loads(command)))) as c:
+        exchange(c, first=True)
+        status = c.call("status")
+        assert (
+            c.call("passage", reference=status["chapters"][0]["closing"]["reference"])[
+                "text"
+            ]
+            == data["chapters"][0][-1]
+        )
+        profile.write_text(profile.read_text() + "\n# changed\n")
+        c.denied("status")
+    route.stop(work, True)
+
+
+def native_profile(root, data):
+    if sys.platform != "darwin" or not shutil.which("tunnel-client"):
+        return
+    scoped_install(root, data)
+    # Offline profile parser and native build. Neither command starts a tunnel or opens a keychain.
+    route_dir = root / "native"
+    route_dir.mkdir()
+    cfg = dict(
+        pins=edition.pins([Path(__file__)]),
+        constants=dict.fromkeys(
+            "LOGIN ACCOUNT SCRATCH CLIENT PROFILES PID HEALTH".split(), "/unused"
+        ),
+    )
+    edition.save(route_dir / "binding.json", cfg)
+    route.build_helper(route_dir)
+    subprocess.run(
+        ["/usr/bin/codesign", "--verify", route_dir / "credential"], check=True
+    )
+    source = route_dir / "test.yaml"
+    source.write_text(
+        route.profile(
+            "tunnel_" + "a" * 32,
+            "org-invented",
+            ["/usr/bin/env", "-i", "/usr/bin/false"],
+        )
+    )
+    subprocess.run(
+        [
+            shutil.which("tunnel-client"),
+            "profiles",
+            "add",
+            "invented",
+            "--from-file",
+            source,
+            "--profile-dir",
+            route_dir / "local-profiles",
+        ],
+        env=edition.environment() | {"HOME": str(route_dir)},
+        check=True,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+
+
+if __name__ == "__main__":
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp).resolve()
+        data = selection(root)
+        packaged(root, data)
+        permissions(root, data)
+        native_profile(root, data)
+    print("Two-chapter reader regressions passed.")

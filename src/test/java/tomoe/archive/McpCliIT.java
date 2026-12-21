@@ -42,6 +42,10 @@ class McpCliIT {
         assertTrue(script("mcp-hosted-regressions.py").contains("Hosted lifecycle regressions passed."));
     }
     @Test
+    void twoChapterReaderScopesEveryResultAndRetiresReferences() throws Exception {
+        assertTrue(script("reader-regressions.py").contains("Two-chapter reader regressions passed."));
+    }
+    @Test
     void busyChildRefusesRenewalAndLateCancellationCannotCancelAReusedId() throws Exception {
         try (var scope = new McpScope(demo().resolve("director.json"))) {
             var bytes = new ByteArrayOutputStream();

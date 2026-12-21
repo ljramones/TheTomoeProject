@@ -9,10 +9,12 @@ import static tomoe.archive.GraphStore.need;
 
 /** Discovery and validation share the same closed parameter definitions. */
 final class McpCatalog {
-    final McpScope scope;
+    final Set<String> caps;
+    final int maxPage, maxTokens, neighbors;
+    final boolean director;
     final Map<String, McpSchema.Tool> tools = new LinkedHashMap<>();
     McpCatalog(McpScope s) {
-        scope = s;
+        this(s.caps, s.maxPage, s.maxTokens, s.neighbors, s.director);
         add("status", "Discover granted projects, review and placement handles, and limitations.", "", "");
         add("search", "Find grouped paragraph locators within the granted sources. Default is 005 ranking.",
                 "query", "query mode project branch role limit cursor");
@@ -34,18 +36,35 @@ final class McpCatalog {
                         + "its evidence.",
                 "review", "review view reading filter handle limit cursor");
     }
+    private McpCatalog(Set<String> caps, int maxPage, int maxTokens, int neighbors, boolean director) {
+        this.caps = caps;
+        this.maxPage = maxPage;
+        this.maxTokens = maxTokens;
+        this.neighbors = neighbors;
+        this.director = director;
+    }
+    McpCatalog(boolean exactTokenizer) {
+        this(exactTokenizer ? Set.of("status","search","passage","context") : Set.of("status","search","passage"),
+                8, 2000, 0, false);
+        add("status", "List the two chapter labels in reading order and their boundary references.", "", "");
+        add("search", "Find compact locators in the two chapters. Continue with nextOffset and identical arguments.",
+                "query", "query chapter limit offset");
+        add("passage", "Read one cited part exactly as selected.", "reference", "reference");
+        add("context", "Return a strictly budgeted Burr evidence packet from the selected chapters.", "query", "query chapter tokens");
+    }
     static List<String> words(String text) {
         return text.isEmpty() ? List.of() : List.of(text.split(" "));
     }
     void add(String name, String desc, String required, String allowed) {
-        if (!scope.caps.contains(name))
+        if (!caps.contains(name))
             return;
         var props = new LinkedHashMap<String, Object>();
         for (String k : words(allowed)) {
             Object prop = switch (k) {
-                case "limit" -> number(1, scope.maxPage);
-                case "tokens" -> number(1, scope.maxTokens);
-                case "neighbors" -> number(0, scope.neighbors);
+                case "offset" -> number(0, 100000);
+                case "limit" -> number(1, maxPage);
+                case "tokens" -> number(1, maxTokens);
+                case "neighbors" -> number(0, neighbors);
                 case "carry" -> Map.of("type", "boolean");
                 case "mode" -> enumeration("literal ranked");
                 case "boundary" -> enumeration("before after");
@@ -110,7 +129,7 @@ final class McpCatalog {
                     Map.of("summary", "limit cursor", "finding", "handle", "leads", "reading filter limit cursor",
                             "evidence", "reading handle"),
                     "review view");
-        if (toolName.equals("narrative") && !scope.director)
+        if (toolName.equals("narrative") && !director)
             check(!args.has("character") || "character".equals(need(args, "view")));
         return toolName;
     }
