@@ -12,6 +12,9 @@ Personal project. One useful change at a time. Commit tested increments locally.
 | 009 | Check a new passage for continuity without letting it corroborate itself |
 | 010 | Offer scoped read-only Tomoe tools through MCP |
 | 010C accepted | Serve successive hosted calls on one fixed-scope child using the MCP 2025-11-25 fallback |
+| 010D completed | Release exactly two author-approved chapter ranges to a separate read-only reader |
+| 010D-A completed | Verify lexical agreement with both supplied chapter originals after Markdown character-reference normalization and correction of the terminal punctuation boundary |
+| 010D-B completed | Verify diagnostic and supported synthetic editions separately, confirm hosted boundaries on the approved two-chapter edition, and observe withdrawal after stop. The original four hosted invocation errors remain unexplained. |
 | Future MCP enhancement (unscheduled) | Add native MCP 2026-07-28 discovery and self-contained requests with per-request version and capability validation, scoped references and disclosure tests |
 | 011 | Establish an approved visual bible, including age and costume variants |
 | 012 | Adapt source beats into episode outlines and screenplay alternatives |

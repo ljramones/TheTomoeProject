@@ -627,6 +627,13 @@ def scoped_install(root, data):
           patch("builtins.input", side_effect=answers)):
         runpy.run_path(str(scripts / "reader-verify-synthetic.py"))["verify_active"](root)
     synthetic_lease.unlink()
+    # Exercise the real grant's receipt comparison with disposable editions.
+    receipt = work / "route/trial.json"
+    supported_stamp = edition.load(receipt)
+    for field in ("binding", "synthetic"):
+        edition.save(receipt, supported_stamp | {field: edition.digest(edition.invented())})
+        refused(lambda: route.grant(work, "real"))
+    edition.save(receipt, supported_stamp)
     grant, monitored = route.grant(work, "real")
     assert all(
         str(p) in monitored and str(p) not in grant["pins"]
@@ -650,9 +657,18 @@ def scoped_install(root, data):
             ]
             == data["chapters"][0][-1]
         )
-        profile.write_text(profile.read_text() + "\n# changed\n")
+        sealed_profile = profile.read_bytes()
+        profile.write_bytes(sealed_profile + b"\n# changed\n")
         c.denied("status")
+        profile.write_bytes(sealed_profile)
+        assert len(c.call("status")["chapters"]) == 2
+        route.stop(work)
+        c.denied("status")
+    assert not lease.exists()
+    assert (work / "real/approval.json").is_file() and receipt.is_file()
     route.stop(work, True)
+    assert not receipt.exists() and not (work / "real/approval.json").exists()
+    refused(lambda: route.grant(work, "real"))
 
 
 def native_profile(root, data):
