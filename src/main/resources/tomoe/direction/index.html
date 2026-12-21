@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'"><title>The midnight crossing · Direction room</title>
+<link rel="stylesheet" href="room.css">
+<script defer src="frames.js"></script>
+<script defer src="catalogue.js"></script>
+<script defer src="raster.js"></script>
+<script defer src="room.js"></script>
+</head>
+<body>
+<header>
+<div class="brand"><span class="emblem" aria-hidden="true">◒</span> TOMOE <span class="divider"></span><span>Direction room</span>
+</div>
+<div class="header-actions">
+<label>Cut
+<select id="cut">
+<option>A</option>
+<option>B</option></select></label>
+<button id="undo">Undo</button>
+<button id="save" class="brass">Save revision</button>
+</div>
+</header>
+<main>
+<div class="title">
+<div>
+<div class="eyebrow">FERRY LANDING &nbsp; / &nbsp; MIDNIGHT
+</div>
+<h1>The midnight crossing
+</h1>
+</div>
+<div class="snapshot" id="status" role="status">Loading local frames…
+</div>
+</div>
+<div class="views">
+<section class="view">
+<div class="cap"><b id="leftTitle">Set inspection</b>
+<div class="switch">
+<button id="orbit" class="on">Orbit</button>
+<button id="plan">Plan</button>
+</div>
+</div>
+<div class="monitor"><canvas id="left" width="640" height="360" aria-label="Orbitable 3D set" tabindex="0"></canvas><span class="stamp" id="leftHud">DRAG TO ORBIT</span>
+</div>
+</section>
+<section class="view">
+<div class="cap"><b id="rightTitle">Shot viewfinder</b>
+<div class="switch">
+<button id="camera" class="on">Camera</button>
+<button id="witness">Nia’s eye</button>
+</div>
+</div>
+<div class="monitor"><canvas id="right" width="640" height="360" aria-label="Directed camera view"></canvas><span class="stamp" id="rightHud">CAMERA</span>
+</div>
+</section>
+</div>
+<section class="transport">
+<div class="playrow">
+<button id="play" aria-label="Play or pause">▶</button>
+<button id="previous" aria-label="Previous frame">‹</button>
+<button id="next" aria-label="Next frame">›</button><output id="time">00:00:00</output><strong id="beat">The red fold</strong>
+<label class="spacer">
+<input id="overlay" type="checkbox" checked> Guides</label>
+<button id="clue">Clue frame</button>
+<button id="compare">Compare looks</button>
+</div>
+<input id="scrub" type="range" min="0" value="0" aria-label="Sequence frame">
+<div id="shots">
+</div>
+</section>
+<div class="workbench">
+<section class="panel">
+<nav aria-label="Direction panels">
+<button data-tab="continuity" class="active">Continuity</button>
+<button data-tab="look">Look studies</button>
+<button data-tab="refs">References</button>
+<button data-tab="handoff">Handoff</button>
+</nav>
+<div id="continuity" class="tab">
+<h2>Check the crossing
+</h2>
+<div class="inputs">
+<label>Staging test
+<select id="mode"></select></label>
+<label>Middle camera mark
+<select id="mark">
+<option value="Safe">Shore · 22°</option>
+<option value="Side mark">Side · 92°</option>
+<option value="Far mark">Far · 171°</option></select></label>
+<label>
+<input type="checkbox" id="lock"> Lock camera</label>
+<button id="testMove">Test lateral move</button>
+<button id="repair">Restore safe version</button>
+</div>
+<div id="warnings" class="results">
+</div>
+<details><summary>Coverage and open questions</summary>
+<p id="coverage"></p>
+</details>
+<div id="overrideBox" hidden>
+<label>Editorial decision
+<input id="overrideReason" placeholder="Reason for retaining the break"></label>
+<button id="override">Record decision</button>
+</div>
+</div>
+<div id="look" class="tab" hidden>
+<h2>Direct the look
+</h2>
+<div id="recommend">
+</div>
+<div class="inputs">
+<label>Scene intent
+<select id="aim">
+<option value="clue">Read the muted red clue</option>
+<option value="quiet">Keep the quiet landing continuous</option>
+<option value="unknown">Unspecified</option></select></label>
+<label>Change at
+<select id="level">
+<option>series</option>
+<option>sequence</option>
+<option>scene</option>
+<option selected>shot</option></select></label>
+<label>Treatment
+<select id="treatment"></select></label>
+<label>Contour weight
+<select id="ink">
+<option>fine</option>
+<option>broken</option>
+<option>bold</option></select></label>
+</div>
+<label>Reason
+<input id="reason" value="Keep the red fold readable in moonlight"></label>
+<button id="apply">Apply selection</button>
+<button id="revert">Revert layer</button>
+<p id="inherit"></p>
+<p id="metrics"></p>
+</div>
+<div id="refs" class="tab" hidden>
+<h2>Private reference cards
+</h2>
+<label>Reference
+<select id="cards"></select></label>
+<div id="card">
+</div>
+<label>Local direction note
+<input id="annotation"></label>
+<label>Prompt study
+<select id="cardField">
+<option>Soft contours</option>
+<option>Grouped shadow values</option>
+<option>Dry brush texture</option></select></label>
+<p id="cardPrompt"></p>
+<button id="keepCard">Select reference</button>
+<p id="cardStatus"></p>
+</div>
+<div id="handoff" class="tab" hidden>
+<h2>Direction handoff
+</h2>
+<p><a href="014-handoff.json">Ordered shot records for 014 ↗</a></p>
+<p><a href="../restricted/index.html">Approved synthetic provider preview ↗</a></p>
+<p>Saved local revisions</p>
+<div class="inputs">
+<select id="history" aria-label="Direction revisions"></select>
+<button id="reopen">Reopen revision</button>
+<button id="exportChoice">Save shot choice for 014</button>
+</div>
+<p id="versionState"></p>
+</div>
+</section>
+<aside class="panel inspector">
+<div class="eyebrow">SHOT INSPECTOR
+</div>
+<h2 id="shotTitle">Recognition
+</h2>
+<dl id="facts">
+</dl>
+<button id="reset">Reset inspection</button>
+</aside>
+</div>
+<footer>Provisional staging in metres · Right-handed, Y up, north −Z · <span id="rate"></span> · Offline local study
+</footer>
+<noscript><a href="painted.png">Painted frame</a> · <a href="plan.png">Overhead plan</a>
+</noscript>
+<div id="fallback"><a href="painted.png">Static frame</a> · <a href="plan.png">Static plan</a>
+</div>
+</main>
+</body>
+</html>

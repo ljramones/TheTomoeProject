@@ -12,6 +12,10 @@ Open the illustrated ferry at midnight, follow a costume detail to its evidence,
 
 Discuss both episode endings and follow the screenplay, testimony, clock and visual citations in a separate read-only profile. [Creative Studio rehearsal](CREATIVE-STUDIO.md)
 
+Stage the invented midnight crossing, compare two looks on the same frame, and inspect the first frame of a sightline or continuity failure. [Offline cinematic direction room](DIRECTION.md)
+
+Screen the two ferry endings, print their boards and trim the departure in a separate local revision. [Storyboarding and animatics](STORYBOARD.md)
+
 Read the three-scene ferry screenplay, compare two endings and inspect their episode clocks. [Screenwriting and episode planning](SCREENPLAY.md)
 
 ## Build and try the example

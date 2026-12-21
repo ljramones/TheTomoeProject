@@ -19,8 +19,8 @@ Personal project. One useful change at a time. Commit tested increments locally.
 | 011 | Establish an approved visual bible, including age and costume variants |
 | 012 | Adapt source beats into episode outlines and screenplay alternatives |
 | 012A | Discuss released screenplay, episode and visual evidence across existing cuts through a separate read-only Creative Studio |
-| 013 | Track staging, shot direction, possessions, injuries and scene transitions |
-| 014 | Test pacing and reveals in storyboards and a timed animatic |
+| 013 completed on the invented ferry | Direct the crossing, compare camera and witness visibility, and verify concealment on the safe cuts |
+| 014 completed on the invented ferry | Screen A, B and B-short, compare episode breaks, and hand off the private shot planning list. Human screening and audience recognition remain open. |
 | 015 | Prepare provider-neutral shot requests, controlled Higgsfield integration and generation accounting |
 | 016 | Produce a 60–90 second pilot sequence and measure usable footage and cost |
 | 017 | Verify continuity, edit and assess feasibility of a full 24-minute episode |
