@@ -38,6 +38,10 @@ class McpCliIT {
         assertTrue(script("assistant-regressions.py").contains("checks passed"));
     }
     @Test
+    void visualBookRevisionsCitationsAndRestrictedEditions() throws Exception {
+        assertTrue(script("visual-bible-regressions.py").contains("checks passed"));
+    }
+    @Test
     void officialSdkNegotiatesListsToolsAndReadsTheFixedBrief() throws Exception {
         var base = demo();
         var params = ServerParameters.builder("java")

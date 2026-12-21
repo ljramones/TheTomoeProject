@@ -10,14 +10,16 @@ import static tomoe.archive.GraphStore.need;
  * projection.
  */
 final class McpDirector {
-    private static final String HEADS = """
+    static final String HEADS = """
         with current as (select n.handle,n.body from narrative_change n join
         (select handle,max(batch) as batch from narrative_change group by handle) h using(handle,batch)
         where n.body is not null)
         """;
     static Object brief(McpScope s) throws Exception {
+        return brief(s, need(s.config, "telling"), need(s.config, "placement"));
+    }
+    static Object brief(McpScope s, String telling, String point) throws Exception {
         var db = s.db;
-        String telling = need(s.config, "telling"), point = need(s.config, "placement");
         var place = db.rows(HEADS + """
             select j.key as pos,j.value ->> '$.beat' as beat,t.body ->> '$.policy' as policy
             from current t,json_each(t.body,'$.placements') j where t.handle=? and t.body ->> '$.type'='telling'
