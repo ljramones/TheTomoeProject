@@ -11,6 +11,8 @@ Personal project. One useful change at a time. Commit tested increments locally.
 | 008 | Trace setups, knowledge, revelations and payoffs through a selected reading order |
 | 009 | Check a new passage for continuity without letting it corroborate itself |
 | 010 | Offer scoped read-only Tomoe tools through MCP |
+| 010C accepted | Serve successive hosted calls on one fixed-scope child using the MCP 2025-11-25 fallback |
+| Future MCP enhancement (unscheduled) | Add native MCP 2026-07-28 discovery and self-contained requests with per-request version and capability validation, scoped references and disclosure tests |
 | 011 | Establish an approved visual bible, including age and costume variants |
 | 012 | Adapt source beats into episode outlines and screenplay alternatives |
 | 013 | Track staging, shot direction, possessions, injuries and scene transitions |

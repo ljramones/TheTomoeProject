@@ -1,5 +1,7 @@
 # Interactive assistant integration
 
+The accepted CODEX-010C personal deployment and hosted results are in the [ferry runbook](CHATGPT.md#run-the-accepted-personal-deployment). The setup investigation and evidence below describe the earlier CODEX-010A milestone.
+
 ## Foreground tunnel after authorization
 
 This Mac reported Darwin arm64, macOS 27.0.1. Codex CLI 0.179.0 was installed. The official `tunnel-client` was absent from PATH. The public setup guide points to the download in Platform tunnel settings or the official latest release. It does not specify a macOS arm64 asset or its filename. Native tunnel-client execution, local help, profile parsing and account access remain unverified. Select the macOS arm64 or universal build **if offered** and verify it locally with `file "$(command -v tunnel-client)"`, `tunnel-client --version` and `tunnel-client help quickstart`. If no compatible build or stdio sample is offered, stop at the offline demonstration and report the missing asset or option. [Official tunnel setup and download](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels)

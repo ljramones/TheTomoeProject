@@ -168,6 +168,19 @@ final class McpScope implements AutoCloseable {
             return id;
         });
     }
+    private static final Set<String> RENEWABLE_HANDLES = Set.of("passage", "review passage", "review", "placement");
+
+    /** Keep only references intended for follow-up reads in this same immutable operator scope. */
+    void renewHostedExchange() {
+        issued.entrySet().removeIf(entry -> {
+            String key = entry.getValue();
+            String kind = key.substring(0, key.indexOf('\n'));
+            if (RENEWABLE_HANDLES.contains(kind))
+                return false;
+            reverse.remove(key);
+            return true;
+        });
+    }
     String resolve(String kind, String id) {
         String key = issued.get(id);
         check(key != null && key.startsWith(kind + "\n"));

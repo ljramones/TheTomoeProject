@@ -4,9 +4,13 @@ import io.modelcontextprotocol.client.McpClient;
 import io.modelcontextprotocol.client.transport.*;
 import io.modelcontextprotocol.json.McpJsonDefaults;
 import io.modelcontextprotocol.spec.*;
+import java.io.ByteArrayOutputStream;
+import java.io.PrintStream;
 import java.nio.file.*;
 import java.time.Duration;
 import java.util.*;
+import java.util.concurrent.TimeUnit;
+import com.google.gson.*;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.io.TempDir;
 import static org.junit.jupiter.api.Assertions.*;
@@ -32,6 +36,60 @@ class McpCliIT {
         var base = demo();
         assertTrue(script("mcp-client.py", base.toString()).contains("Keep the face obscured."));
         assertTrue(script("mcp-regressions.py").contains("passed"));
+    }
+    @Test
+    void hostedFallbackPreservesScopedCitationsAcrossInvocations() throws Exception {
+        assertTrue(script("mcp-hosted-regressions.py").contains("Hosted lifecycle regressions passed."));
+    }
+    @Test
+    void busyChildRefusesRenewalAndLateCancellationCannotCancelAReusedId() throws Exception {
+        try (var scope = new McpScope(demo().resolve("director.json"))) {
+            var bytes = new ByteArrayOutputStream();
+            var server = new McpStdio(scope, new PrintStream(bytes), new HostedExchange());
+            var init = JsonParser.parseString("""
+                    {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25",
+                     "capabilities":{},"clientInfo":{"name":"fixture","version":"1"}}}
+                    """).getAsJsonObject();
+            var initialized = ContinuityCommand.object("jsonrpc", "2.0", "method", "notifications/initialized");
+            var status = JsonParser.parseString("""
+                    {"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"tomoe_status"}}
+                    """).getAsJsonObject();
+            var cancel = JsonParser.parseString("""
+                    {"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":2}}
+                    """).getAsJsonObject();
+            try {
+                for (int exchange = 0; exchange < 2; exchange++) {
+                    server.receive(init);
+                    server.receive(initialized);
+                    bytes.reset();
+                    // Hold the dispatcher lock so the call is active but the worker cannot finish it yet.
+                    synchronized (server) {
+                        server.receive(status);
+                        assertThrows(IllegalArgumentException.class, () -> server.receive(init));
+                        server.receive(cancel);
+                    }
+                    server.worker.submit(() -> {}).get(10, TimeUnit.SECONDS);
+                    if (exchange == 0) {
+                        assertEquals(0, bytes.size());
+                    } else {
+                        var response = JsonParser.parseString(bytes.toString()).getAsJsonObject();
+                        assertEquals("director", response.getAsJsonObject("result")
+                                .getAsJsonObject("structuredContent").get("audience").getAsString());
+                    }
+                }
+            } finally {
+                server.worker.shutdownNow();
+            }
+        }
+    }
+    @Test
+    void exhaustedCancellationLedgerRefusesUntrackedIds() {
+        var exchange = new HostedExchange();
+        for (int id = 0; id < 4096; id++)
+            assertTrue(exchange.cancellable(new JsonPrimitive(id)));
+        exchange.renew();
+        assertFalse(exchange.cancellable(new JsonPrimitive(0)));
+        assertFalse(exchange.cancellable(new JsonPrimitive(4096)));
     }
     @Test
     void interactiveAssistantCitationsStayBoundAcrossTurnsAndRestarts() throws Exception {

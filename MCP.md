@@ -14,6 +14,16 @@ command = "java"
 args = ["-jar", "/absolute/path/to/target/tomoe.jar", "mcp", "serve", "--config", "/absolute/path/to/invented-demo/author.json"]
 ```
 
+## Hosted legacy exchanges
+
+The hosted ferry probes `server/discover`, then falls back to MCP 2025-11-25. On the original server, repeating `initialize` on a ready child produced JSON-RPC `-32600` before the tool call arrived. The dedicated single-operator launcher opts into the accepted correction with the JVM property `-Dtomoe.hosted.singleOperator=true` before `-jar`. Ordinary stdio launches keep their single handshake.
+
+The child admits a repeat only when ready and idle, after checking the current snapshot and matching the supported revision, client information, capabilities and extension metadata against the first offer. A per-request progress token may vary. A rejected offer leaves the previous exchange usable. A successful offer requires a fresh `notifications/initialized` before any tool can run. Trust comes from the operator-bound tunnel and fixed archive and audience, independently of client-supplied metadata.
+
+Within that process, archive passages, review passages, review handles and narrative placements survive compatible exchanges. Reads still check permission and source validity. Pagination cursors, graph handles, findings and leads expire at renewal. A new child or different audience requires fresh references. Cancellation can identify a request only by ID. After an ID has appeared in a previous exchange, a late cancellation for that ID is ignored. The cancellation ledger holds at most 4,096 IDs and suppresses cancellation of untracked requests on saturation.
+
+The sealed installation supplies optional local diagnostics for the accepted deployment. The tracked JAR uses its standard stdio responses and redacted errors. Packaged tests use a freshly generated synthetic edition and an independent ticket answer key. [Hosted acceptance, startup and rollback](CHATGPT.md#run-the-accepted-personal-deployment)
+
 ## What the two profiles expose
 
 | Tool | Author | Restricted director |
@@ -48,7 +58,7 @@ The local operator owns the startup JSON file. Its group and other write bits mu
 
 The connection uses SQLite immutable read-only mode, query-only enforcement and memory-backed temporary storage. Startup checks schema, extraction compatibility, a standalone rollback-format header, integrity, foreign keys, fingerprint and absent journal/WAL/SHM files. Calls recheck the file identity and sidecars. An altered snapshot requires a new verified launch. Migrations, Scrivener refresh, inference, export, registration, web endpoints and write tools are outside the interface.
 
-Search and passage lookup use current readable primary documents and notes from the allowed projects, excluding trash, planning and authorial-knowledge material. Search groups only permitted material. References are random, session-bound tokens. Dereferencing rechecks the current permitted source. Graph traversal admits facts and decision dependencies from that scope before linking occurrences. Audience and character projections use the existing 008 grants. The director projection selects only approved director signals under the active policy at its fixed placement, enforces the same disclosure boundary and release grants, and returns only released wording. It never loads author descriptions or surfaces a passage locator.
+Search and passage lookup use current readable primary documents and notes from the allowed projects, excluding trash, planning and authorial-knowledge material. Search groups only permitted material. References are random tokens scoped to the serving process and audience. Dereferencing rechecks the current permitted source. Graph traversal admits facts and decision dependencies from that scope before linking occurrences. Audience and character projections use the existing 008 grants. The director projection selects only approved director signals under the active policy at its fixed placement, enforces the same disclosure boundary and release grants, and returns only released wording. It never loads author descriptions or surfaces a passage locator.
 
 The `limits` object accepts `page` (maximum 25), `neighbors` (maximum two per side), `tokens` (maximum 8,000) and `bytes` (default and maximum 65,536 UTF-8 bytes per response including framing). Ordinary pages start at ten rows. The strict packet default is 2,000 tokens or the lower operator ceiling. An oversize response returns a smaller-range diagnostic. Tables may exceed the requested neighborhood to keep their headers and spans intact. The tool withholds a table that cannot fit. Each input frame is bounded to 32 KiB and queries to 512 UTF-16 units. The transport permits one domain call at a time. Cancellation signals the worker and suppresses its pending reply; an underlying synchronous read can take time to return.
 
