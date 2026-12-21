@@ -1,6 +1,5 @@
 """Offline preview, exact scope binding and local verification."""
 
-import difflib
 import hashlib
 import json
 import os
@@ -14,12 +13,13 @@ import tempfile
 from selection import (
     archive,
     filehash,
+    include_confirmed_punctuation,
     locate,
     need,
     preview,
-    signature,
-    tokens,
 )
+
+from reference import alignment, read_reference
 
 CODE = Path(__file__).resolve().parents[2]
 TOOLS = ["status", "search", "passage"]
@@ -90,7 +90,13 @@ def tools_and_pins(root):
         CODE / "scripts/chapter-reader.py",
         *(
             CODE / "scripts/reader" / f
-            for f in ("edition.py", "selection.py", "route.py", "credential.m")
+            for f in (
+                "edition.py",
+                "reference.py",
+                "selection.py",
+                "route.py",
+                "credential.m",
+            )
         ),
     ]
     tokenizer = root.parent / "tokenizers/llama31.json"
@@ -133,34 +139,46 @@ def prepare(root, originals):
     directory = root / "real"
     directory.mkdir(exist_ok=True)
     need(not (directory / "lease.json").exists(), "Stop the running edition first")
-    manifest = load(root / "input.json")
+    manifest_path = root / "input.json"
+    manifest_bytes = manifest_path.read_bytes()
+    manifest = json.loads(manifest_bytes)
     restore = root / "restore.sqlite"
     chapters = manifest["chapters"]
-    result = locate(
-        archive(restore, manifest["snapshot"], manifest["universe"]), chapters
-    )
+    inputs = {
+        str(restore.resolve()): manifest["snapshot"],
+        str(manifest_path.resolve()): hashlib.sha256(manifest_bytes).hexdigest(),
+    }
+    refs = []
     if originals:
-        need(len(result["selections"]) == 2, "No bounded archive pair to align")
-        changes = []
-        for i, (path, s, sel) in enumerate(
-            zip(originals, chapters, result["selections"]), 1
-        ):
-            words = tokens(Path(path).read_text())
-            need(
-                signature(words) == s["full"] and len(words) == s["count"],
-                "An original differs from the supplied signature",
-            )
-            actual = tokens("\n".join(p["text"] for p in sel["parts"]))
-            for op, a, b, c, d in difflib.SequenceMatcher(
-                None, words, actual, autojunk=False
-            ).get_opcodes():
-                if op != "equal":
-                    changes.append(
-                        f"Chapter {i}, {op}, uploaded words {a + 1}–{b}: {' '.join(words[a:b])}\nArchive words {c + 1}–{d}: {' '.join(actual[c:d])}"
-                    )
-        result["alignment"] = (
-            "\n".join(changes) or "Both normalized word sequences agree."
+        need(
+            len(originals) == len(chapters) == 2, "Supply two original uploads in order"
         )
+        for filename, chapter in zip(originals, chapters):
+            path = Path(filename).absolute()
+            need(not path.is_symlink(), "Use the original file directly")
+            ref = read_reference(path, chapter)
+            refs.append(ref)
+            inputs[str(path)] = ref["pin"]
+        search_specs = [ref["spec"] for ref in refs]
+    else:
+        search_specs = chapters
+    projects = archive(restore, manifest["snapshot"], manifest["universe"])
+    result = locate(projects, search_specs)
+    for ref, sel in zip(refs, result["selections"]):
+        include_confirmed_punctuation(projects[sel["project"]], sel, ref["visible"])
+        evidence = alignment(ref, sel["parts"])
+        sel["comparison"] = evidence
+        if (
+            evidence["withheld"]
+            or not evidence["decoded"]["equal"]
+            or not evidence["paragraphAlignment"]
+            or any(
+                c["kind"] not in {"whitespace", "Unicode composition"}
+                for c in evidence["characterChanges"]
+            )
+        ):
+            result["status"] = "selection required"
+    check_pins(inputs)
     tools, files, tokenizer = tools_and_pins(root)
     edition = secrets.token_hex(6).upper()
     preview(root, result, chapters, edition, "context" in tools)
@@ -171,7 +189,7 @@ def prepare(root, originals):
         fields=FIELDS,
         pins=files,
         tokenizer=tokenizer,
-        inputs=pins([restore, root / "input.json"]),
+        inputs=inputs,
     )
     bind_preview(root, proposal)
     for filename in ("selection.json", "approval.json"):
