@@ -262,3 +262,7 @@ The reader targets Scrivener 3's 2.x binder XML and UUID data directories. It sk
 ## Local lore extraction
 
 CODEX-006 adds author-only, evidence-backed proposals and offline dossiers on a restored archive. The guide includes the invented demo, bounded two-project pilot, blind author review, exact packet comparison and backup commands. [Local lore extraction](LORE-EXTRACTION.md)
+
+## Resolve identities and query story time
+
+Run `demo=$(python3 scripts/ferry-graph.py)` after building the JAR. Then run `java -jar target/tomoe.jar graph "$demo/archive.sqlite" state < "$demo/state.json"` to inspect possession at midnight with the supporting loan and ordering evidence. For daily work, search the archive, anchor an exact mention, review identity suggestions and establish cited facts explicitly. Back up decisions with `java -jar target/tomoe.jar archive backup "$demo/archive.sqlite" "$demo/backup.sqlite"`. [Entity and chronology commands](ENTITY-RESOLUTION.md) · [Frozen mention diagnostics](MENTION-DIAGNOSTICS.md)

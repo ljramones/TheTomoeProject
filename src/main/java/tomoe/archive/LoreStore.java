@@ -157,15 +157,21 @@ final class LoreStore {
     static void persist(Database db, int id, Window w, String arm, String key, String pass, String status,
             Object metrics, List<Fact> facts) throws Exception {
         db.transaction(true, () -> {
-            if (!current(db, w))
-                throw new IllegalStateException("Stale window");
-            db.update("INSERT INTO lore_run(window,arm,key,pass,status,metrics) VALUES(?,?,?,?,?,?)", id, arm, key,
-                    pass, status, JSON.toJson(metrics));
-            int run = db.number("SELECT last_insert_rowid()");
-            for (var f : facts)
-                db.update("INSERT INTO lore_claim(run,handle,fact) VALUES(?,?,?)", run, handle(w, f.subject()),
-                        JSON.toJson(f));
+            insertRun(db, id, w, arm, key, pass, status, metrics, facts);
             return null;
         });
+    }
+
+    // Caller owns the write transaction, including the window and any review decision.
+    static void insertRun(Database db, int id, Window w, String arm, String key, String pass, String status,
+            Object metrics, List<Fact> facts) throws Exception {
+        if (!current(db, w))
+            throw new IllegalStateException("Stale window");
+        db.update("INSERT INTO lore_run(window,arm,key,pass,status,metrics) VALUES(?,?,?,?,?,?)", id, arm, key,
+                pass, status, JSON.toJson(metrics));
+        int run = db.number("SELECT last_insert_rowid()");
+        for (var f : facts)
+            db.update("INSERT INTO lore_claim(run,handle,fact) VALUES(?,?,?)", run, handle(w, f.subject()),
+                    JSON.toJson(f));
     }
 }

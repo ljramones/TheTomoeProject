@@ -77,7 +77,7 @@ final class LoreModel {
                         continue;
                     String input = input(w, pass.equals("shuffle")),
                            key = LoreStore.hash(str(row, "source_key") + input + PROMPT + JSON.toJson(schema())
-                                   + CAP + (m == null ? "pattern-v1" : install.digest() + install.version())
+                                   + CAP + (m == null ? "pattern-v2-all-positions" : install.digest() + install.version())
                                    + "ctx8192-seed17-temp0-thinkoff-v1");
                     int id = (int) row.get("id");
                     if (m == null && pass.equals("primary")) {

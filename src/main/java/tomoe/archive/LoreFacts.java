@@ -129,6 +129,8 @@ final class LoreFacts {
         for (var e : root.getAsJsonArray("facts")) {
             try {
                 var object = e.getAsJsonObject();
+                if (!KINDS.contains(string(object, "kind")))
+                    throw new InvalidProposal("predicate requires author registration");
                 if (object.getAsJsonObject("qualifiers").has("owner"))
                     throw new InvalidProposal("owner requires author review");
                 facts.add(validateFact(w, object));
@@ -143,8 +145,9 @@ final class LoreFacts {
         if (!o.keySet().equals(Set.of("kind", "subject", "value", "qualifiers", "evidence")))
             throw new IllegalArgumentException();
         String kind = string(o, "kind"), sub = string(o, "subject"), val = string(o, "value");
-        if (!KINDS.contains(kind) || sub.isBlank() || (KINDS.indexOf(kind) >= 5 && val.isBlank())
-                || (KINDS.indexOf(kind) < 5 && !val.isEmpty()))
+        boolean mention = KINDS.subList(0, 5).contains(kind);
+        if ((!KINDS.contains(kind) && !Set.of("holds_office", "founded").contains(kind)) || sub.isBlank()
+                || (!mention && val.isBlank()) || (mention && !val.isEmpty()))
             throw new IllegalArgumentException();
         var proofs = new ArrayList<Proof>();
         boolean focal = false;
