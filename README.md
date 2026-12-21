@@ -4,6 +4,8 @@ Tomoe inventories Scrivener 3 projects, compares the writing in two books and se
 
 To try the local MCP server, start with the invented ferry. The walkthrough shows what the author and director can each learn about the same scene. [Ten-minute ferry walkthrough](#local-mcp-server--ten-minute-ferry-walkthrough)
 
+To ask follow-up questions through an assistant, prepare the synthetic author and director profiles. [Connect ChatGPT to the invented ferry](CHATGPT.md)
+
 ## Build and try the example
 
 From the repository root, use JDK 25 and Maven 3.9 or later. Check `mvn -v` to see which JDK Maven uses. The first build may download dependencies.

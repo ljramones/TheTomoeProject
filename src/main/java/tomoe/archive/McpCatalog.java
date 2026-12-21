@@ -30,7 +30,7 @@ final class McpCatalog {
                 s.director ? "" : "placement view",
                 s.director ? "" : "placement view character boundary limit cursor");
         add("review",
-                "Read a saved Java verdict with coverage, or explicitly inspect a finding, editorial reading, or "
+                "Read a saved review with coverage and the first external draft passage reference, or inspect a finding, reading, or "
                         + "its evidence.",
                 "review", "review view reading filter handle limit cursor");
     }

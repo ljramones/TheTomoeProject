@@ -10,6 +10,11 @@ import zipfile
 root = Path(__file__).resolve().parents[1]
 p = argparse.ArgumentParser(description=__doc__)
 p.add_argument("--parent", type=Path, default=root / "workfiles/reports")
+p.add_argument(
+    "--data-only",
+    action="store_true",
+    help="Extract the workspace without client registrations.",
+)
 args = p.parse_args()
 os.umask(0o077)
 args.parent.mkdir(parents=True, exist_ok=True)
@@ -27,7 +32,7 @@ if tok.exists():
     cfg = json.loads(path.read_text())
     cfg["tokenizer"] = str(tok)
     path.write_text(json.dumps(cfg, indent=2) + "\n")
-for audience in ("author", "director"):
+for audience in () if args.data_only else ("author", "director"):
     directory = out / ("codex-" + audience)
     directory.mkdir()
     argv = [

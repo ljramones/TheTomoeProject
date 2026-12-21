@@ -13,9 +13,10 @@ JAR = Path(os.environ.get("TOMOE_JAR", ROOT / "target/tomoe.jar")).resolve()
 
 
 class Client:
-    def __init__(self, config):
+    def __init__(self, config, *, argv=None, cwd=None, env=None):
         self.p = subprocess.Popen(
-            [
+            argv
+            or [
                 "java",
                 "-jar",
                 str(JAR),
@@ -24,7 +25,8 @@ class Client:
                 "--config",
                 str(config.resolve()),
             ],
-            cwd=config.parent,
+            cwd=cwd or config.parent,
+            env=env,
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
@@ -63,7 +65,8 @@ class Client:
                 clientInfo=dict(name="tomoe-local-harness", version="1.0"),
             ),
         )
-        assert r["result"]["protocolVersion"] == "2025-11-25"
+        self.protocol = r["result"]["protocolVersion"]
+        assert self.protocol == "2025-11-25"
         self.send(dict(jsonrpc="2.0", method="notifications/initialized"))
 
     def call(self, op, **args):

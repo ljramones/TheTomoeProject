@@ -34,6 +34,10 @@ class McpCliIT {
         assertTrue(script("mcp-regressions.py").contains("passed"));
     }
     @Test
+    void interactiveAssistantCitationsStayBoundAcrossTurnsAndRestarts() throws Exception {
+        assertTrue(script("assistant-regressions.py").contains("checks passed"));
+    }
+    @Test
     void officialSdkNegotiatesListsToolsAndReadsTheFixedBrief() throws Exception {
         var base = demo();
         var params = ServerParameters.builder("java")

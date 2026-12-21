@@ -195,7 +195,7 @@ final class McpReview {
         var p = passages.get(ref);
         if (p == null || !p.revision().isEmpty())
             return McpTools.passage(scope, ref, 0);
-        return fields("paragraph", p.paragraph(), "text", p.text(), "status", "verified external draft");
+        return fields("source", label, "paragraph", p.paragraph(), "text", p.text(), "status", "verified external draft");
     }
     List<String> refs(List<String> ids, Reading r) {
         var v = new EditorialReport.View(r.manifest);
@@ -235,7 +235,10 @@ final class McpReview {
                     c ? companion.get("internalCompared") : null, "modelCoverage", null, "modelCoverageReason",
                     "Not independently measured", "scope",
                     fields("unit", review.get("scope"), "paragraphs", draft.size(), "eligibleSearchParagraphs",
-                            eligible, "independentReferenceParagraphs",
+                            eligible, "firstDraftPassage",
+                            scope.caps.contains("passage") && request.has("draft") && !draft.isEmpty()
+                                    ? ref(draft.getFirst().ref()) : null,
+                            "independentReferenceParagraphs",
                             c ? companion.get("independentReferenceParagraphs") : null, "readingTypes", states),
                     "findings", scope.page(findings, q, "review " + label));
         }
