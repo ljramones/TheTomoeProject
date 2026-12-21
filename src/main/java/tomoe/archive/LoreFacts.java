@@ -219,7 +219,7 @@ final class LoreFacts {
             if (b.focal) {
                 for (String n : List.of("Oren", "Vale", "Nia", "Iven", "Mara", "Ash")) {
                     var m = Pattern.compile("\\b" + n + "\\b").matcher(b.text);
-                    if (m.find())
+                    while (m.find())
                         out.add(new Fact("person", n, "", Map.of(), List.of(new Proof(b.id, n, m.start()))));
                 }
                 var m = Pattern.compile("([\\p{Lu}][\\p{L}]+) (raised|lent|returned) (?:his |her |the "

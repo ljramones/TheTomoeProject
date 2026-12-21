@@ -57,6 +57,11 @@ class LoreViewTest {
                             .stream()
                             .filter(e -> !Set.of("kind", "subject", "value").contains(e.getKey()))
                             .forEach(e -> q.put(e.getKey(), e.getValue().getAsString()));
+                    if(i<=3) {
+                        q.putIfAbsent("account","narration");
+                        q.putIfAbsent("polarity","positive");
+                        q.putIfAbsent("modality","asserted");
+                    }
                     if (i == 0 && g.get("kind").getAsString().equals("transfer"))
                         q.put("owner", "Oren");
                     var f = new Fact(g.get("kind").getAsString(), g.get("subject").getAsString(),

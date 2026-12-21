@@ -72,8 +72,8 @@ final class LoreViews {
                     || !Set.of("accept", "correct").contains(r.get("review")))
                 continue;
             var f = JSON.fromJson(str(r, r.get("correction") == null ? "fact" : "correction"), Fact.class);
-            if (!"asserted".equals(f.qualifiers().getOrDefault("modality", "asserted"))
-                    || !"narration".equals(f.qualifiers().getOrDefault("account", "narration")))
+            if (!"asserted".equals(f.qualifiers().get("modality"))
+                    || !"narration".equals(f.qualifiers().get("account")))
                 continue;
             if (Set.of("visible_state", "appearance", "observation").contains(f.kind()))
                 for (String literal : permittedDetails)
@@ -98,9 +98,9 @@ final class LoreViews {
             if ("transfer".equals(f.kind())) {
                 if (!(f.value().equals(item) || f.value().endsWith(" " + item)))
                     continue;
-                if (!"positive".equals(f.qualifiers().getOrDefault("polarity", "positive"))
-                        || !"asserted".equals(f.qualifiers().getOrDefault("modality", "asserted"))
-                        || !"narration".equals(f.qualifiers().getOrDefault("account", "narration")))
+                if (!"positive".equals(f.qualifiers().get("polarity"))
+                        || !"asserted".equals(f.qualifiers().get("modality"))
+                        || !"narration".equals(f.qualifiers().get("account")))
                     continue;
                 String recipient = f.qualifiers().get("recipient");
                 if (actor.equals(f.subject()))
