@@ -95,7 +95,7 @@ final class Discovery {
         }
     }
 
-    private static String where(Filters f, List<Object> args) {
+    static String where(Filters f, List<Object> args) {
         var sql = new StringBuilder(" WHERE 1=1");
         if (f.project != null) {
             sql.append(" AND f.alias=?");
@@ -142,33 +142,16 @@ final class Discovery {
                         + (phrase == null ? "" : " AND instr(f.folded_title,?)>0") + " ORDER BY f.alias,f.path",
                 titleArgs.toArray());
         for (var hit : titles) cite(hit, "title");
-        // Items without files still have searchable binder metadata and immutable snapshot references.
-        if (f.role == null && (f.label == null || f.label.equals("unclassified"))) {
-            for (var b : binders(f.project)) {
-                var inv = JSON.fromJson(str(b, "inventory"), Inventory.class);
-                var trails = Importer.trails(inv);
-                for (var item : inv.items()) {
-                    var trail = trails.get(item.key());
-                    if (!item.files().isEmpty()
-                            || (f.branch == null ? trail.branch().equals("trash")
-                                                 : !f.branch.equals(trail.branch())))
-                        continue;
-                    if (phrase == null || Importer.fold(item.title()).contains(folded))
-                        titles.add(fields("project", b.get("alias"), "title", item.title(), "branch",
-                                trail.branch(), "trail", trail, "reference", b.get("id") + ":i" + item.key(),
-                                "status", "binder-only", "bodyAvailable", false));
-                }
-            }
-        }
+        eachBinderTitle(phrase, f, titles::add);
         var groups = new LinkedHashMap<String, List<Map<String, Object>>>();
         if (phrase != null) {
             args.add(folded);
             var hits = db.rows("SELECT " + SOURCE
                             + (",q.n AS paragraph,q.raw FROM current_file f JOIN paragraph q ON "
-                               + "q.payload=f.payload")
+                                    + "q.payload=f.payload")
                             + where
                             + (" AND f.status='extracted' AND q.nonblank=1 AND instr(q.folded,?)>0 ORDER BY "
-                               + "f.alias,f.path,q.n"),
+                                    + "f.alias,f.path,q.n"),
                     args.toArray());
             for (var hit : hits) {
                 String raw = (String) hit.remove("raw");
@@ -185,15 +168,58 @@ final class Discovery {
                 groups.values().stream().map(h -> fields("count", h.size(), "sources", h)).toList());
     }
 
+    void eachBinderTitle(String phrase, Filters f, java.util.function.Consumer<Map<String, Object>> hit)
+            throws Exception {
+        String folded = Importer.fold(phrase);
+        // Items without files still have searchable binder metadata and immutable snapshot references.
+        if (f.role == null && (f.label == null || f.label.equals("unclassified"))) {
+            for (var b : binders(f.project)) {
+                var inv = JSON.fromJson(str(b, "inventory"), Inventory.class);
+                var trails = Importer.trails(inv);
+                for (var item : inv.items()) {
+                    var trail = trails.get(item.key());
+                    if (!item.files().isEmpty()
+                            || (f.branch == null ? trail.branch().equals("trash")
+                                                 : !f.branch.equals(trail.branch())))
+                        continue;
+                    if (phrase == null || Importer.fold(item.title()).contains(folded))
+                        hit.accept(fields("project", b.get("alias"), "title", item.title(), "branch",
+                                trail.branch(), "trail", trail, "reference", b.get("id") + ":i" + item.key(),
+                                "status", "binder-only", "bodyAvailable", false));
+                }
+            }
+        }
+    }
+
+    Map<String, Object> coverageCounts(String project) throws Exception {
+        int gaps = db.number("SELECT count(*) FROM current_file WHERE status IN "
+                             + "('failed','unsupported','ambiguous') AND (? IS NULL OR alias=?)",
+                project, project);
+        int warnings = db.number("""
+                SELECT coalesce(sum(json_array_length(b.inventory,'$.issues')),0)
+                FROM project p JOIN binder b ON b.id=p.binder WHERE (? IS NULL OR p.alias=?)
+                """, project, project);
+        return fields(
+                "affectedFiles", gaps, "inventoryWarnings", warnings, "complete", gaps == 0 && warnings == 0);
+    }
+
     private static final Pattern PASSAGE =
             Pattern.compile("(r-[a-f0-9-]+):(title|p([1-9][0-9]*)(?:-([1-9][0-9]*))?)");
     private static final Pattern ITEM = Pattern.compile("(b-[a-f0-9-]+):i([1-9][0-9]*)");
 
     Object show(String reference) throws Exception {
+        if (reference.matches("[rb]-[0-9a-f]{12}:.*")) {
+            int colon = reference.indexOf(':');
+            String table = reference.startsWith("r-") ? "revision" : "binder";
+            var ids = db.rows("SELECT id FROM " + table + " WHERE replace(substr(id,3),'-','') LIKE ? LIMIT 2",
+                    reference.substring(2, colon) + "%");
+            if (ids.size() != 1) throw new IllegalArgumentException("Short reference is absent or ambiguous.");
+            reference = ids.getFirst().get("id") + reference.substring(colon);
+        }
         var item = ITEM.matcher(reference);
         if (item.matches()) {
             var rows = db.rows("SELECT alias,p.binder,b.id,inventory FROM binder b JOIN project p ON "
-                               + "p.id=b.project WHERE b.id=?",
+                            + "p.id=b.project WHERE b.id=?",
                     item.group(1));
             if (rows.isEmpty()) throw new IllegalArgumentException("Unknown binder citation.");
             var b = rows.getFirst();
@@ -236,7 +262,7 @@ final class Discovery {
             result.put("last", last);
             result.put("context",
                     db.rows("SELECT n AS paragraph,raw AS text FROM paragraph WHERE payload=? AND n BETWEEN ? AND "
-                            + "? ORDER BY n",
+                                    + "? ORDER BY n",
                             payload, Math.max(1, first - 1), Math.min((long) max, (long) last + 1)));
         } else if (m.group(3) != null)
             throw new IllegalArgumentException("This revision has no extracted passage.");

@@ -111,6 +111,41 @@ refresh_book() { tomoe refresh "$db" "$1" || [ "$?" -eq 1 ]; }
 refresh_book A && refresh_book B
 ```
 
+### Find evidence and size a reading packet
+
+Run these commands from the repository root. The example question is invented. Set `db` to your existing archive and substitute the subject or phrase you want to find.
+
+```sh
+tomoe() { java -jar target/tomoe.jar archive "$@"; }
+db="workfiles/archives/tomoe.sqlite"
+tok="workfiles/tokenizers/llama31.json"
+tomoe search "$db" "ferry" --summary
+tomoe search "$db" "ferry" --limit 10 --offset 10
+tomoe search "$db" "ferry" --group 1 --limit 5
+tomoe retrieve "$db" '"winter ferry" ticket' --limit 5 --explain
+tomoe tokens "$db" --estimate
+tomoe tokens "$db" --tokenizer "$tok"
+tomoe context "$db" "winter ferry" --tokenizer "$tok" --budget 2000
+tomoe context "$db" "winter ferry" --tokenizer "$tok" --budget 2000 --out workfiles/reports/ferry.md
+tomoe tokens "$db" --tokenizer "$tok" --input workfiles/reports/ferry.md
+```
+
+**Where a subject occurs.** `search --summary` is the fastest way to get counts only. Each matching title or paragraph position counts once per source, however often the phrase occurs within it. “Documents” counts distinct file occurrences and matching fileless binder items. Each title has its own result group. Exactly identical paragraphs share a group. The default prints one citation for each of the first ten groups. Pass its short reference to `show` to read the passage. Use the displayed group number with `--group N` to page through every copy, `--offset N` for the next page, and `--all` for everything. Group numbers apply to the same query, filters and unchanged archive. Plain `--format json` retains the original complete search response. Explicit paging or summary switches request the compact response.
+
+**Which passages to read.** `retrieve` ranks current extracted titles and paragraphs after applying the same project, branch, role and label filters as search. It favors distinct query terms, exact phrases and close words in a cell. Double quotes require a literal phrase. Common English question words receive less weight. The ten visible results are a preview. Exact contextual copies share provenance; differing wording, negations and table coordinates stay distinguishable. Ranking is lexical. Synonyms, implications and whose account is correct require author judgment.
+
+**What goes in the packet.** `context` considers the whole ranked list. It keeps up to four complementary, fully matched spans, joins overlaps where their provenance permits, and keeps short adjacent pronoun-led paragraphs with their context. A title can help find a passage; packet evidence must support the query in the cited text. It tries later candidates when a coherent range is too large. For a value in a horizontally merged grid it keeps complete rows from the heading through the matching row. A heading match, vertical merge, nested grid or flat table can require the whole table. The four-span limit keeps broad lookups small and can omit relevant evidence. Try a narrower question or inspect more ranked passages for those lookups.
+
+The default context preview contains counts, omission reasons and references. An explicit export writes a new owner-only Markdown file and a sibling `.manifest.json` with full revision ranges and grouped source locations. An empty selection produces neither file. Keep private outputs under `workfiles/reports/`. Packets filter authorial-knowledge occurrences before ranking, grouping and looking at neighbors. `--include-private` opts them back in for local use. Unclassified writing remains private to the author. Review every packet before sharing.
+
+**What a token count covers.** The exact counter uses the local BurrToken 1.1.0 Java runtime and the verified Llama 3.1 BPE definition. The configuration is a JSON object with `jar` and `definition` paths, absolute or relative to the configuration file. Use the local runtime JAR and its qualification kit’s big-endian `definition.bin`. Their SHA-256 fingerprints are pinned in `BurrCounter.java`. Four independent token-ID vectors check whitespace, punctuation, multiple scripts and special-looking text at startup. The encoder treats everything as ordinary text with no beginning/end tokens or parsed controls. This vocabulary supplies the baseline for this commission. Other model families need their own verified vocabulary.
+
+`tokens` encodes the complete readable text of each eligible document separately. It reports occurrences, words and tokens per project and branch, all occurrences, and one occurrence per exact whole-document copy. Table addresses and structural markers use their readable serialization. Normalized word savings and repeated paragraphs are separate archive measurements. Counts of identical payloads are reused only during the current invocation. `--estimate` rounds UTF-8 byte length divided by four up per document. Strict packets require the exact encoder.
+
+The packet count covers the **complete exported UTF-8 Markdown** in one encoding, including the question, citations, coverage note, separators and final newline. Reserve chat framing, caller instructions and model output separately. The manifest is outside the budget. Search, ranking and counting read the local database with the sources offline. They make no model requests.
+
+**Repeat the invented benchmark.** After `mvn clean verify`, run `python3 scripts/evaluate-retrieval.py --tokenizer "$tok"`. The script creates a fresh invented archive under `workfiles/reports/`, labels a restricted copy, and measures the same eight questions at 2,000 and 8,000 tokens. It verifies quoted ranges and alternate citations against stored source text, reconstructs each packet and recounts the file. The hypothetical baseline sends distinct complete documents containing the preset required evidence under the same visibility and rendering rules. Percentages are reported only for evidence-complete questions with a positive baseline. Fresh archives generate fresh revision IDs, which can change the exact token length of their citations.
+
 ### What the archive preserves
 
 - A file occurrence belongs to one project and binder owner. Its labels follow reliable binder moves, retitling and edits. Identical copies in other projects have independent IDs. Ambiguous ownership produces a separate entry for review. An unowned or ambiguous entry cannot receive a new label. Available labels are `manuscript`, `worldbuilding`, `research`, `planning`, `exploration` and `authorial-knowledge`.

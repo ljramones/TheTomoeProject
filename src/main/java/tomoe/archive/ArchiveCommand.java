@@ -8,8 +8,9 @@ import java.nio.file.Path;
 import java.util.*;
 
 public final class ArchiveCommand {
-    private static final String USAGE = "archive <init|add|refresh|status|search|show|label|export-labels|backup> "
-                                        + "<database> [arguments] [--format json]";
+    private static final String USAGE =
+            "archive <init|add|refresh|status|search|retrieve|tokens|context|show|label|export-labels|backup> "
+            + "<database> [arguments] [--format json]";
     private ArchiveCommand() {}
 
     public static int run(String[] argv, PrintStream out, PrintStream err) {
@@ -49,12 +50,65 @@ public final class ArchiveCommand {
                             yield db.transaction(false, () -> discovery.status(project, reason));
                         }
                         case "search" -> {
-                            var filters = new Discovery.Filters(option(args, "--project"),
-                                    option(args, "--branch"), option(args, "--role"), option(args, "--label"));
+                            var filters = filters(args);
+                            boolean summary = args.remove("--summary"), all = args.remove("--all");
+                            String lim = option(args, "--limit"), off = option(args, "--offset"),
+                                   group = option(args, "--group");
+                            if (all && (lim != null || summary))
+                                throw new IllegalArgumentException("--all conflicts with --limit and --summary.");
                             if (args.size() > 1 || (!args.isEmpty() && args.getFirst().startsWith("--")))
                                 throw new IllegalArgumentException(USAGE);
+                            String query = args.isEmpty() ? null : args.getFirst();
+                            if (json && !summary && !all && lim == null && off == null && group == null)
+                                yield db.transaction(false, () -> discovery.search(query, filters));
+                            var page = new SearchPage.Page(all ? Integer.MAX_VALUE : integer(lim, 10),
+                                    integer(off, 0), group == null ? null : integer(group, 0), summary);
+                            yield db.transaction(false, () -> new SearchPage(page).search(db, query, filters));
+                        }
+                        case "retrieve" -> {
+                            var filters = filters(args);
+                            int limit = integer(option(args, "--limit"), 10);
+                            if (limit < 1) throw new IllegalArgumentException("Limit must be positive.");
+                            boolean explain = args.remove("--explain");
+                            count(args, 1);
+                            var query = Retrieval.Query.of(args.getFirst());
                             yield db.transaction(false,
-                                    () -> discovery.search(args.isEmpty() ? null : args.getFirst(), filters));
+                                    ()
+                                            -> Retrieval.preview(
+                                                    Retrieval.rank(db, query, filters, false), limit, explain));
+                        }
+                        case "tokens" -> {
+                            String config = option(args, "--tokenizer"), input = option(args, "--input");
+                            boolean estimate = args.remove("--estimate");
+                            count(args, 0);
+                            try (var encoder = TokenCounter.open(config, estimate)) {
+                                if (input != null)
+                                    yield fields("tokens",
+                                            encoder.count(java.nio.file.Files.readString(Path.of(input))), "scope",
+                                            "entire UTF-8 file", "exact", encoder.exact(), "tokenizer",
+                                            encoder.identity());
+                                yield db.transaction(false, () -> TokenReport.count(db, encoder));
+                            }
+                        }
+                        case "context" -> {
+                            var filters = filters(args);
+                            String config = option(args, "--tokenizer"), outPath = option(args, "--out");
+                            int budget = integer(option(args, "--budget"), 0);
+                            if (budget <= 0) throw new IllegalArgumentException("Supply a positive --budget.");
+                            boolean includePrivate = args.remove("--include-private");
+                            count(args, 1);
+                            if (config == null)
+                                throw new IllegalArgumentException("A strict budget requires --tokenizer CONFIG.");
+                            var query = Retrieval.Query.of(args.getFirst());
+                            try (var encoder = TokenCounter.open(config, false)) {
+                                var packet = db.transaction(false, () -> {
+                                    var ranked = Retrieval.rank(db, query, filters, !includePrivate);
+                                    return EvidencePacket.select(
+                                            ranked, ranked.groups(), encoder, budget, includePrivate);
+                                });
+                                if (outPath != null) EvidencePacket.export(db, Path.of(outPath), packet);
+                                yield packet.preview();
+                            }
                         }
                         case "show" -> {
                             count(args, 1);
@@ -98,6 +152,23 @@ public final class ArchiveCommand {
         }
     }
 
+    private static Discovery.Filters filters(List<String> args) {
+        return new Discovery.Filters(option(args, "--project"), option(args, "--branch"), option(args, "--role"),
+                option(args, "--label"));
+    }
+    private static int integer(String value, int fallback) {
+        try {
+            return value == null ? fallback : Integer.parseInt(value);
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("Expected a whole number.");
+        }
+    }
+    private static String bounded(String text, int width) {
+        String value = display(text);
+        return value.codePointCount(0, value.length()) <= width
+                ? value
+                : value.substring(0, value.offsetByCodePoints(0, width - 1)) + "…";
+    }
     private static void count(List<String> args, int expected) {
         if (args.size() != expected) throw new IllegalArgumentException(USAGE);
     }
@@ -112,13 +183,52 @@ public final class ArchiveCommand {
     }
 
     private static String display(String text) {
-        return tomoe.TableAddress.display(text).replace("\ufdd0", "[row]")
+        return tomoe.TableAddress.display(text)
+                .replace("\ufdd0", "[row]")
                 .replace("\ufdd1", "[cell end]")
                 .replace("\ufdd2", "[row end]")
-                .replaceAll("[\\p{Cntrl}\\p{Zl}\\p{Zp}]", "�");
+                .replaceAll("[\\p{Cc}\\p{Cf}\\p{Zl}\\p{Zp}]", "�");
     }
 
     private static void terminal(JsonObject report, String command, PrintStream out) {
+        if (command.equals("search")) {
+            var coverage = report.getAsJsonObject("coverage");
+            out.printf("%s matching positions · %s documents · %s groups%n", report.get("matchingOccurrences"),
+                    report.get("distinctDocuments"), report.get("groupedHits"));
+            out.printf("Coverage · %s unresolved files · %s inventory warnings (details: archive status)%n",
+                    coverage.get("affectedFiles"), coverage.get("inventoryWarnings"));
+            if (report.get("summary").getAsBoolean()) return;
+            for (var element : report.getAsJsonArray("results")) {
+                var group = element.getAsJsonObject();
+                for (var entry : group.getAsJsonArray("sources")) {
+                    var r = entry.getAsJsonObject();
+                    out.printf("%s  %s  %s/%s  %s  %s  +%d copies%n", group.get("group"),
+                            bounded(field(r, "project"), 12), bounded(field(r, "branch"), 12),
+                            bounded(field(r, "role"), 10), bounded(field(r, "title"), 32),
+                            field(r, "shortReference"), group.get("copies").getAsInt() - 1);
+                }
+            }
+            if (report.get("remaining").getAsLong() > 0) {
+                long shown = 0;
+                for (var g : report.getAsJsonArray("results"))
+                    shown += g.getAsJsonObject().getAsJsonArray("sources").size();
+                out.printf("%s remaining · next --offset %d%n", report.get("remaining"),
+                        report.get("offset").getAsLong() + shown);
+            }
+            return;
+        }
+        if (command.equals("retrieve")) {
+            out.printf("%s evidence groups · %s eligible documents · %s unresolved files%n", report.get("groups"),
+                    report.get("eligibleDocuments"), report.getAsJsonObject("coverage").get("affectedFiles"));
+            for (var element : report.getAsJsonArray("results")) {
+                var r = element.getAsJsonObject();
+                out.printf("%s  %s  %s  %s  (%s copies)%s%n", field(r, "reference"),
+                        bounded(field(r, "project"), 12), bounded(field(r, "branch"), 12),
+                        bounded(field(r, "title"), 36), r.get("copies"),
+                        r.has("why") ? "  " + field(r, "why") : "");
+            }
+            return;
+        }
         if (command.equals("show")) {
             out.printf("%s · %s · %s%n", field(report, "project"), field(report, "reference"),
                     report.get("current").getAsBoolean() ? "current" : "historical");
@@ -146,7 +256,7 @@ public final class ArchiveCommand {
                 }
             return;
         }
-        if (!command.equals("search") && !command.equals("status")) {
+        if (!command.equals("status")) {
             for (var entry : report.entrySet())
                 out.printf("%s  %s%n", entry.getKey(), field(report, entry.getKey()));
             return;
@@ -180,30 +290,11 @@ public final class ArchiveCommand {
                 out.println("Inventory warning  " + display(issue.toString()));
             return;
         }
-        var titles = report.getAsJsonArray("titles");
-        var groups = report.getAsJsonArray("passageGroups");
-        out.printf("%d title or browse results · %d exact passage groups%n", titles.size(), groups.size());
-        for (var hit : titles) source(hit.getAsJsonObject(), out);
-        for (var element : groups) {
-            var group = element.getAsJsonObject();
-            out.printf("Passage · %s occurrences%n", group.get("count"));
-            for (var hit : group.getAsJsonArray("sources")) source(hit.getAsJsonObject(), out);
-        }
     }
 
     private static String field(JsonObject object, String key) {
         JsonElement value = object.get(key);
         if (value == null || value.isJsonNull()) return "(untitled)";
         return display(value.isJsonPrimitive() ? value.getAsString() : value.toString());
-    }
-
-    private static void source(JsonObject hit, PrintStream out) {
-        String title = hit.get("title").isJsonNull() ? "(untitled)" : display(hit.get("title").getAsString());
-        out.printf("  %s · %s · %s%s%n    %s%s%n", display(hit.get("project").getAsString()), title,
-                hit.get("branch").getAsString(),
-                hit.get("bodyAvailable").getAsBoolean() ? "" : " · body unavailable",
-                hit.get("reference").getAsString(),
-                hit.has("occurrence") ? "  " + hit.get("occurrence").getAsString() : "");
-        if (hit.has("tableCells")) out.println("    Cells  " + field(hit, "tableCells"));
     }
 }
