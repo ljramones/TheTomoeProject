@@ -128,6 +128,7 @@ def locate(projects, specs):
     candidates = [[] for _ in specs]
     near = [[] for _ in specs]
     wanted = {s[k] for s in specs for k in ("first", "last")}
+    anchor_counts = dict.fromkeys(wanted, 0)
     for alias, rows in projects.items():
         words, locations, barriers = [], [], []
         for i, row in enumerate(rows):
@@ -142,6 +143,8 @@ def locate(projects, specs):
             digest = signature(words[i : i + 32])
             if digest in found:
                 found[digest].append(i)
+        for key, positions in found.items():
+            anchor_counts[key] += len(positions)
         for j, s in enumerate(specs):
             date = tokens(s["date"])
             dates = [
@@ -199,6 +202,8 @@ def locate(projects, specs):
     a, b = (p[0] for p in pair)
     if a["project"] != b["project"] or a["end"] > b["begin"]:
         return blocked
+    for sel, spec in zip((a, b), specs):
+        sel["anchorCounts"] = [anchor_counts[spec[k]] for k in ("first", "last")]
     last, first = a["parts"][-1], b["parts"][0]
     rows = projects[a["project"]]
     between = [
@@ -218,6 +223,107 @@ def locate(projects, specs):
     )
 
 
+def include_confirmed_punctuation(rows, sel, visible):
+    """Only extend a fully matched cut to a corroborated original paragraph edge."""
+    extensions = [0, 0]
+    visible = visible.strip()
+    if sel["match"] == "verified":
+        for side, part in enumerate((sel["parts"][0], sel["parts"][-1])):
+            row = next(
+                r
+                for r in rows
+                if (r["order"], r["paragraph"]) == (part["order"], part["paragraph"])
+            )
+            raw = row["text"]
+            margin = raw[: part["start"]] if side == 0 else raw[part["stop"] :]
+            if not margin or not all(
+                unicodedata.category(c).startswith("P") for c in margin
+            ):
+                continue
+            edge = visible if side == 0 else visible[::-1]
+            run = next(
+                (
+                    n
+                    for n, c in enumerate(edge)
+                    if not unicodedata.category(c).startswith("P")
+                ),
+                len(edge),
+            )
+            if edge[:run] != (margin if side == 0 else margin[::-1]):
+                continue
+            if side == 0:
+                part["start"] = 0
+            else:
+                part["stop"] = len(raw)
+            part["text"] = raw[part["start"] : part["stop"]]
+            extensions[side] = len(margin)
+    sel["confirmedEdgeCharacters"] = extensions
+
+
+def comparison_preview(sel):
+    comparison = sel["comparison"]
+    lexical = comparison["decoded"]
+    agree = "agree" if lexical["equal"] else "differ"
+    changes = comparison["characterChanges"]
+    start, end = sel["anchorCounts"]
+    structure = "align" if comparison["paragraphAlignment"] else "require review"
+    counts = {}
+    for change in changes:
+        kind = change["kind"]
+        counts[kind] = counts.get(kind, 0) + 1
+    summary = ", ".join(f"{n} {html.escape(kind)}" for kind, n in counts.items())
+    details = [
+        f"<p>The complete comparison-word sequences {agree}. Paragraph boundaries {structure}. "
+        f"Character differences against the selected archive wording: {summary or 'none'}.</p>",
+        "<details><summary>Comparison and normalization details</summary>",
+        f"<p>Original comparison words: {comparison['original']['count']}. "
+        f"Decoded: {lexical['count']}. Archive: {comparison['archiveCount']}. "
+        f"Opening anchor occurrences: {start}. Closing: {end}. "
+        f"Full decoded signature agrees: {'yes' if lexical['fullSignatureEqual'] else 'no'}. "
+        f"External paragraphs: {comparison['externalParagraphs']}. Archive: {comparison['archiveParagraphs']}.</p>",
+        f"<p>{html.escape(comparison['version'])} decoded {len(comparison['transformations'])} character references "
+        "in the external comparison view. Archive spelling and punctuation are displayed above.</p>",
+    ]
+    if comparison["spacingEquivalent"]:
+        details.insert(
+            1,
+            "<p>The displayed wording and punctuation agree character for character when non-breaking and ordinary spaces are treated alike.</p>",
+        )
+    markup = comparison["markup"]
+    emphasis = sum(m["kind"] == "emphasis delimiter" for m in markup) // 2
+    escapes = sum(m["kind"] == "Markdown escape" for m in markup)
+    opening, closing = sel["confirmedEdgeCharacters"]
+    details.append(
+        f"<p>Presentation differences: {emphasis} Markdown emphasis spans and {escapes} escaped "
+        f"punctuation marks. Punctuation corroborated beyond the opening and closing words: "
+        f"{opening} and {closing} archive characters.</p>"
+    )
+    if comparison["transformations"]:
+        details.append("<ul>")
+        for edit in comparison["transformations"]:
+            points = " ".join(f"U+{ord(c):04X}" for c in edit["value"])
+            details.append(
+                f"<li>Original character {edit['offset']} (zero-based) · "
+                f"<code>{html.escape(edit['spelling'])}</code> → {points}</li>"
+            )
+        details.append("</ul>")
+    if comparison["withheld"]:
+        details.append(
+            f"<p>Review {len(comparison['withheld'])} references retained in possible literal Markdown contexts.</p>"
+        )
+    if changes:
+        details.append("<ul>")
+        for change in changes:
+            a, b = change["external"]
+            details.append(
+                f"<li>{html.escape(change['kind'])} · archive ¶{change['paragraph']} · "
+                f"presented upload characters [{a}, {b}) (zero-based).</li>"
+            )
+        details.append("</ul>")
+    details.append("</details>")
+    return details
+
+
 def preview(root, result, specs, edition, context):
     e = html.escape
     body = [
@@ -225,6 +331,10 @@ def preview(root, result, specs, edition, context):
         f"<p>Local preview · Edition {e(edition)} · {e(result['status'])}</p>",
     ]
     if result["selections"]:
+        if "comparison" not in result["selections"][0]:
+            body.append(
+                "<p>Manifest signatures only. Supply both original uploads to check punctuation and paragraph boundaries.</p>"
+            )
         for i, sel in enumerate(result["selections"]):
             parts = sel["parts"]
 
@@ -245,8 +355,10 @@ def preview(root, result, specs, edition, context):
                     + "</details>",
                 ]
             )
+            if "comparison" in sel:
+                body.extend(comparison_preview(sel))
         body.append(
-            f"<p>Excluded gap: {result['gapTokens']} comparison words, {result['interveningParagraphs']} intervening paragraphs, {result['unavailableGapItems']} unavailable items. At each outer edge the selection stops at the matched word boundary. Adjacent punctuation and whitespace outside the boundary are excluded from this edition.</p>"
+            f"<p>Excluded gap: {result['gapTokens']} comparison words, {result['interveningParagraphs']} intervening paragraphs, {result['unavailableGapItems']} unavailable items. Cuts follow the matched outer words. A verified upload can also confirm the exact punctuation up to an original paragraph edge.</p>"
         )
     else:
         for i, c in enumerate(result.get("dateCandidates", [[], []])):
@@ -258,16 +370,18 @@ def preview(root, result, specs, edition, context):
         body.append(
             "<p>Release blocked. Supply the original two Markdown files locally for comparison or review a revised selection.</p>"
         )
-    if result.get("alignment"):
+    if result["selections"]:
         body.append(
-            "<details><summary>Differences from the supplied originals (comparison words)</summary><pre>"
-            + e(result["alignment"])
-            + "</pre></details>"
+            "<p>Both ranges occur in the same manuscript in the order shown.</p>"
         )
-    if result["status"] != "verified" and result["selections"]:
-        body.append(
-            "<p>The archive candidate is bounded by matching opening and closing anchors. Full-text verification is incomplete. To use this archive wording, review both complete selections, then explicitly select this edition locally before approval.</p>"
-        )
+        if result["status"] == "verified":
+            body.append(
+                "<p>Eligible for your approval. Review both selections before approving this edition.</p>"
+            )
+        else:
+            body.append(
+                "<p>Review required. Inspect the differences and outer cuts before deciding whether to select this archive wording.</p>"
+            )
     body.append(
         "<h2>What the host could read</h2><p>Repeated calls can retrieve all selected text. The host may retain anything returned. Stopping or disabling access cannot recall earlier chat content.</p><p>Only edition labels, local paragraph and part numbers, selected wording and bounded references are exposed. Tools: status, search, passage"
         + (", exact Burr context" if context else "")

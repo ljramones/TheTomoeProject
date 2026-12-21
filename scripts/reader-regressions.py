@@ -18,7 +18,16 @@ scripts = Path(__file__).resolve().parent
 sys.path.insert(0, str(scripts / "reader"))
 import edition  # noqa: E402
 import route  # noqa: E402
-from selection import archive, filehash, locate, signature, tokens, preview  # noqa: E402
+from reference import alignment, compare_words, decode, presentation, read_reference  # noqa: E402
+from selection import (  # noqa: E402
+    archive,
+    filehash,
+    include_confirmed_punctuation,
+    locate,
+    signature,
+    tokens,
+    preview,
+)
 
 host = runpy.run_path(str(scripts / "mcp-hosted-regressions.py"))
 Client, exchange = host["Client"], host["exchange"]
@@ -237,6 +246,14 @@ def packaged(root, data):
         c.denied("passage", reference=ref)
 
 
+def refused(action):
+    try:
+        action()
+    except (ValueError, FileNotFoundError):
+        return
+    raise AssertionError("Unverified operation succeeded")
+
+
 def permissions(root, data):
     # Operator state transitions use only this temporary invented fixture.
     folder = root / "real"
@@ -261,13 +278,6 @@ def permissions(root, data):
     edition.bind_preview(root, p)
     p = edition.load(root / "proposal.json")
 
-    def refused(action):
-        try:
-            action()
-        except (ValueError, FileNotFoundError):
-            return
-        raise AssertionError("Unverified operation succeeded")
-
     with patch.object(edition, "confirm", lambda *_: None):
         refused(lambda: edition.decision(root, "approve"))
         assert not (folder / "edition.json").exists()
@@ -288,6 +298,177 @@ def permissions(root, data):
         assert not (folder / "approval.json").exists()
 
 
+def references(root, data):
+    cases = [
+        ("a&#xA0;b", "a\u00a0b"),
+        ("&#x4b;ite", "Kite"),
+        ("&#75;ite&nbsp;紙", "Kite\u00a0紙"),
+        ("e&#x301;", "e\u0301"),
+        ("風&#x3068;紙", "風と紙"),
+        ("&amp;#75;ite", "&#75;ite"),
+        (r"\&nbsp;", r"\&nbsp;"),
+        (r"\\&nbsp;", "\\\\\u00a0"),
+        ("`&nbsp;`", "`&nbsp;`"),
+        ("    &#65;", "    &#65;"),
+        ("~~~\n&#65;\n~~~", "~~~\n&#65;\n~~~"),
+    ]
+    for source, expected in cases:
+        assert decode(source)[0] == expected
+    for literal in (
+        "&#x;",
+        "&#12",
+        "&#xZ;",
+        "&#0;",
+        "&#xD800;",
+        "&#x110000;",
+        "&unknown;",
+        "&notit;",
+    ):
+        assert decode(literal) == (literal, [], [])
+    mixed, edits, held = decode("`&amp;`\n\nA&#32;kite")
+    assert mixed == "`&amp;`\n\nA kite" and len(edits) == len(held) == 1
+    assert tokens(decode("e&#x301;")[0]) == tokens("é")
+    assert decode("&#x65E5;本語")[0] == "日本語"
+    assert compare_words(tokens("six red kites"), tokens("six tan kites"))[
+        "differences"
+    ]
+
+    for source, visible in [
+        (r"*Kites!* and \*stars\*", "Kites! and *stars*"),
+        (r"&#42;literal&#42; and \&amp;", "*literal* and &amp;"),
+        ("`*code*`", "`*code*`"),
+        ("two * three * four", "two * three * four"),
+        ("**strong**", "**strong**"),
+    ]:
+        assert presentation(source, decode(source)[1])[0] == visible
+
+    # The same original paragraph supplies both edges. Only matching punctuation
+    # all the way to a paragraph edge may extend the new edition's word cuts.
+    def edges(raw, visible, match="verified"):
+        start = raw.index("Kite")
+        part = dict(order=1, paragraph=1, start=start, stop=start + 4, text="Kite")
+        sel = dict(match=match, parts=[part])
+        include_confirmed_punctuation(
+            [dict(order=1, paragraph=1, text=raw)], sel, visible
+        )
+        return part["text"]
+
+    assert edges("“Kite.”", "“Kite.”") == "“Kite.”"
+    assert edges("Kite!", "Kite?") == "Kite"
+    assert edges("Kite.", "Kite...") == "Kite"
+    assert edges("Adjacent Kite. Outside", "Kite.") == "Kite"
+    assert edges("“Kite.”", "“Kite.”", "candidate") == "Kite"
+    blank = "One\n\n\n\nTwo"
+    ref_path = root / "invented-blank.md"
+    ref_path.write_text(blank)
+    ref = read_reference(ref_path, spec(blank, "One"))
+    assert alignment(ref, [dict(text=s) for s in ("One", "", "Two")])[
+        "paragraphAlignment"
+    ]
+
+    work = root / "comparison"
+    work.mkdir()
+    restore = work / "restore.sqlite"
+    shutil.copyfile(root / "fixture.sqlite", restore)
+    paths = [work / "one.md", work / "two.md"]
+    chapters = ["\n\n".join(chapter) for chapter in data["chapters"]]
+    paths[0].write_bytes(chapters[0].replace("Copper", "&#67;opper").encode())
+    paths[1].write_bytes(chapters[1].replace(" rope41", "&#xA0;&#x72;ope41").encode())
+
+    def manifest():
+        specs = [spec(p.read_text(), "Copper Day") for p in paths]
+        edition.save(
+            work / "input.json",
+            dict(snapshot=filehash(restore), universe="Invented", chapters=specs),
+        )
+        return specs
+
+    manifest()
+
+    with (
+        patch.object(edition, "tools_and_pins", return_value=(edition.TOOLS, {}, None)),
+        patch.object(edition, "confirm", lambda *_: None),
+    ):
+        edition.prepare(work, paths)
+        prop = edition.proposal(work)
+        assert prop["result"]["status"] == "verified"
+        assert edition.release(prop)["chapters"] == data["chapters"]
+        a, b = prop["result"]["selections"]
+        assert a["comparison"]["original"]["firstAnchorEqual"] is False
+        assert (
+            b["comparison"]["decoded"]["firstAnchorEqual"]
+            and b["comparison"]["decoded"]["lastAnchorEqual"]
+        )
+        assert (
+            b["comparison"]["original"]["count"] == b["comparison"]["archiveCount"] + 2
+        )
+        assert (
+            b["comparison"]["decoded"]["equal"]
+            and b["comparison"]["decoded"]["fullSignatureEqual"]
+        )
+        assert b["comparison"]["paragraphAlignment"] and b["anchorCounts"] == [1, 1]
+        source = paths[1].read_bytes()
+        parts = b["parts"]
+        paths[1].write_bytes(source.replace(b" rope43 rope44", b""))
+        omitted = read_reference(paths[1], manifest()[1])
+        check = alignment(omitted, parts)["decoded"]
+        assert (
+            not check["equal"]
+            and check["firstAnchorEqual"]
+            and check["lastAnchorEqual"]
+        )
+        assert [(op, m - k) for op, _, _, k, m in check["differences"]] == [
+            ("insert", 2)
+        ]
+        rows = archive(restore, filehash(restore), "Invented")
+        corrected = [a["comparison"]["decodedSpec"], b["comparison"]["decodedSpec"]]
+        assert not locate({**rows, "duplicate": rows["X"]}, corrected)["selections"]
+
+        paths[1].write_bytes(source.replace(b"exactly.", b"exactly!"))
+        manifest()
+        edition.prepare(work, paths)
+        prop = edition.proposal(work)
+        c = prop["result"]["selections"][1]["comparison"]
+        assert c["decoded"]["equal"] and c["paragraphAlignment"]
+        assert any(x["kind"] == "punctuation or markup" for x in c["characterChanges"])
+        assert prop["result"]["status"] == "selection required"
+        refused(lambda: edition.decision(work, "approve"))
+        edition.decision(work, "select")
+        old = edition.load(work / "real/selection.json")
+        (work / "route").mkdir()
+        edition.save(work / "route/installed.json", {})
+        edition.decision(work, "approve")
+        assert edition.checked_real(work) == prop
+        paths[1].write_bytes(source)
+        refused(lambda: edition.checked_real(work))  # punctuation-only byte change
+        paths[1].write_bytes(source.replace(b"exactly.", b"exactly!"))
+        edition.prepare(work, paths)
+        assert not (work / "real/approval.json").exists()
+        edition.save(work / "real/selection.json", old)
+        refused(lambda: edition.decision(work, "approve"))
+        refused(lambda: edition.checked_real(work))
+        paths[1].write_bytes(source.replace(b"ope41", b"iver"))
+        refused(lambda: edition.prepare(work, paths))  # legacy full signature
+        manifest()
+        edition.prepare(work, paths)
+        c = edition.proposal(work)["result"]["selections"][1]["comparison"]["decoded"]
+        assert c["count"] == len(tokens(chapters[1])) and not c["equal"]
+        assert c["firstAnchorEqual"] and c["lastAnchorEqual"]
+        paths[1].write_bytes(source.replace(b"\n\n", b" "))
+        manifest()
+        edition.prepare(work, paths)
+        prop = edition.proposal(work)
+        assert not prop["result"]["selections"][1]["comparison"]["paragraphAlignment"]
+        assert prop["result"]["status"] == "selection required"
+        edition.decision(work, "select")
+        edition.decision(work, "approve")
+        with sqlite3.connect(restore) as db:
+            db.execute(
+                "update current_file set revision='invented-new-revision' where payload=1"
+            )
+        refused(lambda: edition.checked_real(work))
+
+
 def scoped_install(root, data):
     # Build the actual binding against a disposable invented archive. Exercise the
     # YAML upstream locally without calling the credential helper or tunnel daemon.
@@ -302,7 +483,7 @@ def scoped_install(root, data):
     )
     originals = [work / "first.md", work / "second.md"]
     for path, chapter in zip(originals, data["chapters"]):
-        path.write_text("\n".join(chapter))
+        path.write_text("\n\n".join(chapter))
     edition.prepare(work, originals)
     prop = edition.proposal(work)
     clean((work / "preview.html").read_text())
@@ -322,7 +503,10 @@ def scoped_install(root, data):
         edition.decision(work, "approve")
     edition.save(work / "route/trial.json", route.trial_stamp(work))
     grant, monitored = route.grant(work, "real")
-    assert str(restore) in monitored and str(restore) not in grant["pins"]
+    assert all(
+        str(p) in monitored and str(p) not in grant["pins"]
+        for p in [restore, *originals]
+    )
     assert str(work / "proposal.json") not in grant["pins"]
     lease = work / "real/lease.json"
     edition.save(lease, grant)
@@ -394,6 +578,7 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp).resolve()
         data = selection(root)
+        references(root, data)
         packaged(root, data)
         permissions(root, data)
         native_profile(root, data)
