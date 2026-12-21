@@ -303,6 +303,75 @@ def refused(action):
     raise AssertionError("Unverified operation succeeded")
 
 
+def hosted_boundary_answers(data):
+    lines = []
+    for ordinal, index in ((1, -1), (2, 0)):
+        chapter = data["chapters"][ordinal - 1]
+        paragraph = len(chapter) if ordinal == 1 else 1
+        lines.extend([f"{data['edition']}-{ordinal}", str(paragraph), chapter[index]])
+    return lines + ["verified hosted synthetic"]
+
+
+def synthetic_receipts(work):
+    verify = runpy.run_path(str(scripts / "reader-verify-synthetic.py"))["verify_active"]
+    supported = work / "reader-010d"
+    diagnostic = work / "reader-010db-trial"
+    # Only the control-plane probe and operator TTY are simulated. Exercise the
+    # actual edition comparison, confirmation, lease recheck and receipt writer.
+    datasets = []
+    for root in (supported, diagnostic):
+        (root / "route").mkdir(parents=True)
+        root.chmod(0o700)
+        (root / "synthetic").mkdir()
+        edition.save(root / "route/binding.json", {"fixture": root.name})
+        data = edition.invented()
+        datasets.append(data)
+        edition.save(root / "synthetic/edition.json", data)
+
+    def lease(root):
+        data = root / "synthetic/edition.json"
+        path = root / "synthetic/lease.json"
+        edition.save(path, dict(generation="one", pins=edition.pins([data, root / "route/binding.json"])))
+        return path
+
+    refused(lambda: verify(work))
+    active = lease(diagnostic)
+    other = lease(supported)
+    refused(lambda: verify(work))
+    other.unlink()
+    with patch.object(route, "ready") as ready, patch.object(sys.stdin, "isatty", return_value=True):
+        with patch("builtins.input", side_effect=hosted_boundary_answers(datasets[0])):
+            refused(lambda: verify(work))
+        with patch("builtins.input", side_effect=hosted_boundary_answers(datasets[1])[:-1] + ["cancel"]):
+            refused(lambda: verify(work))
+        answers = iter(hosted_boundary_answers(datasets[1]))
+
+        def restart_at_confirmation(prompt):
+            if "Type " in prompt:
+                edition.save(active, dict(generation="two"))
+            return next(answers)
+
+        with patch("builtins.input", side_effect=restart_at_confirmation):
+            refused(lambda: verify(work))
+        assert not (diagnostic / "route/trial.json").exists()
+        lease(diagnostic)
+        with patch("builtins.input", side_effect=hosted_boundary_answers(datasets[1])):
+            verify(work)
+        ready.assert_called_with(diagnostic)
+        proof = edition.load(diagnostic / "route/trial.json")
+        assert proof == route.trial_stamp(diagnostic) and proof != route.trial_stamp(supported)
+        assert not (supported / "route/trial.json").exists()
+        active.unlink()
+        lease(supported)
+        with patch("builtins.input", side_effect=hosted_boundary_answers(datasets[1])):
+            refused(lambda: verify(work))
+        assert not (supported / "route/trial.json").exists()
+        with patch("builtins.input", side_effect=hosted_boundary_answers(datasets[0])):
+            verify(work)
+        ready.assert_called_with(supported)
+        assert edition.load(supported / "route/trial.json") == route.trial_stamp(supported)
+
+
 def permissions(root, data):
     # Operator state transitions use only this temporary invented fixture.
     folder = root / "real"
@@ -521,8 +590,8 @@ def references(root, data):
 def scoped_install(root, data):
     # Build the actual binding against a disposable invented archive. Exercise the
     # YAML upstream locally without calling the credential helper or tunnel daemon.
-    work = root / "fixture-install"
-    work.mkdir()
+    work = root / "reader-010d"
+    work.mkdir(mode=0o700)
     restore = work / "restore.sqlite"
     shutil.copyfile(root / "fixture.sqlite", restore)
     specs = [spec(" ".join(chapter), "Copper Day") for chapter in data["chapters"]]
@@ -550,7 +619,14 @@ def scoped_install(root, data):
     assert str(work / "real/edition.json") not in trial["pins"]
     with patch.object(edition, "confirm", lambda *_: None):
         edition.decision(work, "approve")
-    edition.save(work / "route/trial.json", route.trial_stamp(work))
+    refused(lambda: route.grant(work, "real"))
+    synthetic_lease = work / "synthetic/lease.json"
+    edition.save(synthetic_lease, trial)
+    answers = hosted_boundary_answers(edition.load(work / "synthetic/edition.json"))
+    with (patch.object(route, "ready"), patch.object(sys.stdin, "isatty", return_value=True),
+          patch("builtins.input", side_effect=answers)):
+        runpy.run_path(str(scripts / "reader-verify-synthetic.py"))["verify_active"](root)
+    synthetic_lease.unlink()
     grant, monitored = route.grant(work, "real")
     assert all(
         str(p) in monitored and str(p) not in grant["pins"]
@@ -632,6 +708,7 @@ if __name__ == "__main__":
         packaged(root, data)
         with tempfile.TemporaryDirectory(dir=root) as diagnostic:
             hosted_trace(Path(diagnostic))
+        synthetic_receipts(root / "receipt-fixtures")
         permissions(root, data)
         native_profile(root, data)
     print("Two-chapter reader regressions passed.")

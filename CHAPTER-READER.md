@@ -123,11 +123,11 @@ python3 -IB scripts/reader-hosted-trial.py prepare
    python3 -IB scripts/reader-hosted-trial.py trace
    ```
 
-4. Select only the Book Two Reader in the hosted conversation. Request status twice, search for `copper clock`, retrieve a returned reference in a separate passage call, then request context and a final status. Also retrieve the first chapter's closing sentence and the second chapter's opening sentence in separate passage calls. Use the local verifier for both citations and the complete randomized sentences. It records no approval or acceptance receipt.
+4. Select only the Book Two Reader in the hosted conversation. Request status twice, search for `copper clock`, retrieve a returned reference in a separate passage call, then request context and a final status. Also retrieve the first chapter's closing sentence and the second chapter's opening sentence in separate passage calls. Run the receipt-producing verifier below. Enter both hosted citations and their complete randomized sentences.
 
    ```sh
    python3 -IB scripts/reader-hosted-trial.py trace
-   python3 -IB scripts/reader-hosted-trial.py verify
+   python3 -IB scripts/reader-verify-synthetic.py
    ```
 
 Share the sanitized trace and the order of the hosted successes or failures. The columns give Java PID, milliseconds since child start, event sequence and event details. Phase 0 is new, 1 awaits the initialized notification and 2 is ready. `DISPATCHED` marks a call accepted by the transport. `TOOL_COMPLETED` marks a successful tool response. An incompatible initialization identifies the changed offer categories. A failed scope check has its own reason. Other thrown validations identify a line in the pinned transport or offer validator. IDs, metadata values, arguments, citations, paths, exception messages and wording are excluded. A reported failure without a matching Java request requires investigation upstream. Polling alone cannot locate it.
@@ -142,3 +142,46 @@ python3 -IB scripts/chapter-reader.py start synthetic
 ```
 
 In another Terminal, from that same directory, run `python3 -IB scripts/chapter-reader.py ready`. Each Java restart requires fresh citation handles. The original reader approval workflow and the ferry launcher remain independent.
+
+### Hosted acceptance and independent verification
+
+The diagnostic reader passed all 12 hosted functional checks over two conversational turns. The local trace showed one Java child, one initial handshake, eleven compatible renewals, eleven completed operations and the expected refusal of a nonexistent third chapter. All four tools worked, including retrieval of a search citation in a later passage call. The original four hosted invocation failures still have no recorded cause.
+
+The separate local verification failure was reproduced. The supported command `chapter-reader.py verify synthetic` always checks the original installation. Its readiness check attempted to open the original `route/health.url`, which was absent while only the diagnostic launcher held a lease. It exited before asking for either citation. The diagnostic launcher had its own health file, lease, pinned binding and independently randomized edition. Its original `reader-hosted-trial.py verify` command compares the two passages without writing a receipt.
+
+`reader-verify-synthetic.py` selects the sole active synthetic installation, prints its name and calls the existing receipt-producing verifier there. This checks readiness, pins, both edition-specific citations, operator confirmation and lease continuity. A diagnostic receipt belongs under `reader-010db-trial/route/`. Real startup consumes the supported receipt from `reader-010d/route/`, validating its binding and synthetic edition digests. The two bindings and both randomized boundary sentences differ. Each installation needs its own hosted evidence.
+
+### Operator handoff to the supported real reader
+
+1. With the diagnostic reader still running, verify its two hosted passages in a second Terminal.
+
+   ```sh
+   cd "$HOME/Dynamis/TheTomoeProject/workfiles/reader-010db-code"
+   python3 -IB scripts/reader-verify-synthetic.py
+   ```
+
+   Enter the returned source label, local paragraph number and **complete** invented sentence, first for chapter 1’s closing, then for chapter 2’s opening. Confirm the separate hosted calls and scoped miss. Wait for `Recorded the diagnostic synthetic receipt.`
+
+2. When ready to switch, press **Control-C** in the diagnostic foreground Terminal. Define this function in **both** the foreground and verifier Terminals so that subsequent commands use the supported installation regardless of working directory.
+
+   ```sh
+   reader() { python3 -IB "$HOME/Dynamis/TheTomoeProject/workfiles/reader-010d-code/scripts/chapter-reader.py" "$@"; }
+   ```
+
+3. In the foreground Terminal run `reader start synthetic`. In the verifier Terminal run `reader ready`. In a **fresh personal ChatGPT conversation** select only the dedicated Book Two Reader. Call status, retrieve the first closing and second opening references in separate passage calls, and search for the excluded word `cobaltzeppelin`. Confirm the scoped miss. Run `reader verify synthetic` in the verifier Terminal using these **fresh** labels, paragraph numbers and complete sentences. After it exits successfully, run `reader stop`. If the supported hosted calls fail, keep the manuscript offline and investigate the supported route.
+
+4. Review the supported edition, order, outer boundaries and tool scope locally.
+
+   ```sh
+   open "$HOME/Dynamis/TheTomoeProject/workfiles/reader-010d/preview.html"
+   ```
+
+   The accepted 010D-A proposal is already prepared and verified against the originals. Re-running `prepare` would replace that edition. For this verified proposal, the next action is approval.
+
+5. In the verifier Terminal run `reader approve` and enter the edition-specific confirmation only after reviewing the preview. This single command materializes the restricted two-chapter dataset and records approval bound to its digest, the proposal and installation.
+
+6. In the foreground Terminal run `reader start real` and confirm the personal tunnel identifiers. In the verifier Terminal run `reader ready`.
+
+7. In another fresh personal conversation select only the dedicated Book Two Reader. Call status, follow chapter 1’s closing and chapter 2’s opening references in separate passage calls, and request each source label, local paragraph number and exact excerpt. Confirm a scoped miss for excluded material. In the verifier Terminal run `reader verify real` and enter the two returned citations. The verifier writes the real-edition receipt after confirmation.
+
+8. Use `reader stop` to end access while retaining approval. Use `reader disable` to stop access and withdraw real approval and the supported synthetic trial receipt.
