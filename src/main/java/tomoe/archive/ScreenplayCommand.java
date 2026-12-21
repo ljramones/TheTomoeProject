@@ -35,7 +35,22 @@ public final class ScreenplayCommand {
                     require(args[1].equals("assess") && visual.universe.equals(need(q, "universe")),
                             "Choose the matching author project.");
                     result.put("current", checkSources(visual, q.getAsJsonObject("pins")));
-                    result.put("visualPlacement", visualPlacement(visual, need(q, "visualScene")));
+                    if (q.has("visualScene")) {
+                        String scene = need(q, "visualScene");
+                        result.put("visualPlacement", visualPlacement(visual, scene));
+                        if (q.has("releasedCard") && q.get("releasedCard").getAsBoolean()) {
+                            var dest = java.nio.file.Files.createTempDirectory("tomoe-visual-release-").toRealPath();
+                            try {
+                                new VisualEdition(visual, dest).restricted(scene, true);
+                                result.put("card", VisualBook.read(dest.toRealPath().resolve("scene.json")));
+                            } finally {
+                                try (var files = java.nio.file.Files.walk(dest)) {
+                                    for (var file : files.sorted(Comparator.reverseOrder()).toList())
+                                        java.nio.file.Files.delete(file);
+                                }
+                            }
+                        }
+                    }
                     var cuts = new LinkedHashMap<String, Object>();
                     for (var cut : q.getAsJsonObject("orders").entrySet()) {
                         var order = new ArrayList<JsonObject>();
@@ -81,7 +96,7 @@ public final class ScreenplayCommand {
             if (!revision.isEmpty())
                 dependencies.put(revision, VisualBook.strings(visual.revision(revision), "depends"));
         }
-        return fields("telling", need(scene, "telling"), "placement", need(scene, "placement"),
+        return fields("telling", need(scene, "telling"), "placement", need(scene, "placement"), "period", need(scene, "period"),
                 "beat", visual.beat(scene), "designDependencies", dependencies);
     }
 

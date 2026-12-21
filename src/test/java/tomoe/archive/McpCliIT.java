@@ -46,6 +46,10 @@ class McpCliIT {
         assertTrue(script("reader-regressions.py").contains("Two-chapter reader regressions passed."));
     }
     @Test
+    void creativeStudioFollowsScopedEditionsAcrossHostedExchanges() throws Exception {
+        assertTrue(script("studio-regressions.py").contains("Creative Studio packaged regressions passed."));
+    }
+    @Test
     void busyChildRefusesRenewalAndLateCancellationCannotCancelAReusedId() throws Exception {
         try (var scope = new McpScope(demo().resolve("director.json"))) {
             var bytes = new ByteArrayOutputStream();

@@ -2,6 +2,8 @@
 
 The personal **Tomoe Ferry Demo** passed hosted acceptance on its synthetic author edition. A hosted client can retain the quotations it receives. The deployment below is bound to the invented ferry.
 
+For screenplay and episode decisions, use the separately launched synthetic Creative Studio. Its offline rehearsal and opt-in hosted procedure use a dedicated profile. [Creative Studio operating guide](CREATIVE-STUDIO.md)
+
 ## Run the accepted personal deployment
 
 On the Mac with the existing installation, leave the accepted launcher running if it is already serving. To start it, stop any earlier foreground ferry with Control-C, wait for the prompt, then run:

@@ -10,6 +10,8 @@ Preview two exact manuscript ranges offline, then explicitly approve a separate 
 
 Open the illustrated ferry at midnight, follow a costume detail to its evidence, or print the separately released illustrator card. [Visual bible and colour-change walkthrough](VISUAL-BIBLE.md)
 
+Discuss both episode endings and follow the screenplay, testimony, clock and visual citations in a separate read-only profile. [Creative Studio rehearsal](CREATIVE-STUDIO.md)
+
 Read the three-scene ferry screenplay, compare two endings and inspect their episode clocks. [Screenwriting and episode planning](SCREENPLAY.md)
 
 ## Build and try the example

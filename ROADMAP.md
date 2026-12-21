@@ -15,6 +15,7 @@ Personal project. One useful change at a time. Commit tested increments locally.
 | Future MCP enhancement (unscheduled) | Add native MCP 2026-07-28 discovery and self-contained requests with per-request version and capability validation, scoped references and disclosure tests |
 | 011 | Establish an approved visual bible, including age and costume variants |
 | 012 | Adapt source beats into episode outlines and screenplay alternatives |
+| 012A | Discuss released screenplay, episode and visual evidence across existing cuts through a separate read-only Creative Studio |
 | 013 | Track staging, shot direction, possessions, injuries and scene transitions |
 | 014 | Test pacing and reveals in storyboards and a timed animatic |
 | 015 | Prepare provider-neutral shot requests, controlled Higgsfield integration and generation accounting |

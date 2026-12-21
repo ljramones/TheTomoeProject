@@ -12,6 +12,7 @@ final class McpCatalog {
     final Set<String> caps;
     final int maxPage, maxTokens, neighbors;
     final boolean director;
+    private boolean packetAvailable;
     final Map<String, McpSchema.Tool> tools = new LinkedHashMap<>();
     McpCatalog(McpScope s) {
         this(s.caps, s.maxPage, s.maxTokens, s.neighbors, s.director);
@@ -52,6 +53,23 @@ final class McpCatalog {
         add("passage", "Read one cited part exactly as selected.", "reference", "reference");
         add("context", "Return a strictly budgeted Burr evidence packet from the selected chapters.", "query", "query chapter tokens");
     }
+    static final Map<String,String> STUDIO = Map.of(
+            "visual", "list sheet placement compare", "screenplay", "list read origin",
+            "episode", "board clock transition dependencies", "compare", "summary changes packet");
+    McpCatalog(CreativeStudio studio) {
+        this(studio.capabilities(), 8, 2000, 0, false);
+        packetAvailable = studio.counter != null;
+        add("status", "Discover granted editions, episode references and supported operations.", "", "");
+        add("episode", "Use an episode reference for its board, clock, transition or recorded dependencies.",
+                "operation reference", "operation reference offset limit");
+        add("screenplay", "List scenes by episode, read complete blocks by placement, or follow a block's origin.",
+                "operation reference", "operation reference offset limit");
+        add("visual", "List by episode, inspect a placement or sheet, or compare its released visual revisions.",
+                "operation reference", "operation reference offset limit");
+        add("compare", "Compare two granted edition references directionally. Request changes or a strictly counted packet.",
+                "operation from to", "operation from to offset limit tokens");
+        add("passage", "Read one expressly granted source citation.", "reference", "reference");
+    }
     static List<String> words(String text) {
         return text.isEmpty() ? List.of() : List.of(text.split(" "));
     }
@@ -72,7 +90,8 @@ final class McpCatalog {
                 case "view" ->
                     enumeration(name.equals("review") ? "summary finding leads evidence"
                                                       : "author audience character first");
-                case "operation" -> enumeration("lookup relations path timeline state");
+                case "operation" -> enumeration(name.equals("compare") && !packetAvailable ? "summary changes"
+                            : STUDIO.getOrDefault(name, "lookup relations path timeline state"));
                 default ->
                     fields("type", "string", "minLength", 1, "maxLength",
                             k.equals("query") || k.equals("filter") ? 512 : 128);
@@ -118,6 +137,12 @@ final class McpCatalog {
             }
         }
         String toolName = name.substring(6);
+        if (STUDIO.containsKey(toolName)) {
+            String operation = need(args,"operation");
+            boolean paged = Set.of("list","read","board","changes","dependencies").contains(operation);
+            check(paged || (!args.has("offset") && !args.has("limit")));
+            check(!args.has("tokens") || operation.equals("packet"));
+        }
         if (toolName.equals("graph"))
             variants(args, "operation",
                     Map.of("lookup", "text limit cursor", "relations", "mention limit cursor", "timeline",

@@ -57,6 +57,17 @@ public final class McpStdio {
         maxBytes = 49152;
         instructionsFile = "assistant-reader.txt";
     }
+    McpStdio(CreativeStudio studio, PrintStream output) {
+        this.output = output;
+        hosted = new HostedExchange();
+        guard = studio::current;
+        renew = () -> {};
+        domain = studio::call;
+        catalog = new McpCatalog(studio);
+        maxPage = 8;
+        maxBytes = 49152;
+        instructionsFile = "assistant-studio.txt";
+    }
     public static int run(String[] args, InputStream in, PrintStream out, PrintStream err) {
         try {
             check(args.length == 4 && args[1].equals("serve") && args[2].equals("--config"));
