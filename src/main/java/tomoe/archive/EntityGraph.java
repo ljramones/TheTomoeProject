@@ -34,6 +34,11 @@ final class EntityGraph {
         this(db, q, false);
     }
     EntityGraph(Database db, JsonObject q, boolean sealedAssessment) throws Exception {
+        this(db, q, sealedAssessment, (window, fact) -> true, decision -> true);
+    }
+    EntityGraph(Database db, JsonObject q, boolean sealedAssessment,
+            java.util.function.BiPredicate<Window, Fact> allowFact,
+            java.util.function.Predicate<Decision> allowDecision) throws Exception {
         this.db = db;
         arm = q.has("arm") ? need(q, "arm") : "author";
         if (!Set.of("author", "java", "inkling", "mistral", "qwen").contains(arm))
@@ -62,6 +67,8 @@ final class EntityGraph {
             if ("reject".equals(r.get("review")))
                 continue;
             Fact f = JSON.fromJson(str(r, r.get("correction") == null ? "fact" : "correction"), Fact.class);
+            if (!allowFact.test(w, f))
+                continue;
             var roles = new LinkedHashMap<String, String>();
             var surfaces = new LinkedHashMap<String, String>();
             surfaces.put("subject", f.subject());
@@ -103,6 +110,8 @@ final class EntityGraph {
         for (var r : db.rows("select * from graph_decision where arm=? order by id", arm)) {
             var d = new Decision((int) r.get("id"), str(r, "action"), str(r, "a"), str(r, "b"), str(r, "ref"),
                     JSON.fromJson(str(r, "detail"), JsonObject.class));
+            if (!allowDecision.test(d))
+                continue;
             boolean permitted = visible(db, d.ref, scope);
             if (permitted && d.detail.has("requires"))
                 for (var ref : d.detail.getAsJsonArray("requires"))

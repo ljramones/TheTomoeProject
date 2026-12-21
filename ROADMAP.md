@@ -20,3 +20,5 @@ Personal project. One useful change at a time. Commit tested increments locally.
 | 017 | Verify continuity, edit and assess feasibility of a full 24-minute episode |
 
 Keep rediscovery available throughout. A forgotten research note, an unused idea or an unexplained connection should be easy to trace without declaring it canon. The science-fiction universe remains separate. Membership funding, episodic distribution and publishing are later creative decisions.
+
+For the next extraction experiment, retain a private record per candidate with proposed type, processing stage and first failure reason. Use `unknown` when a value is unavailable. The frozen 006 pilot and blind review keep their original measurements.

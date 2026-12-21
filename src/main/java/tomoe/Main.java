@@ -14,6 +14,7 @@ public final class Main {
     }
 
     static int run(String[] args, PrintStream out, PrintStream err) {
+        if (args.length > 0 && args[0].equals("narrative")) return tomoe.archive.NarrativeCommand.run(args, out, err);
         if (args.length > 0 && args[0].equals("graph")) return tomoe.archive.GraphCommand.run(args, out, err);
         if (args.length > 0 && args[0].equals("lore")) return tomoe.archive.LoreCommand.run(args, out, err);
         if (args.length > 0 && args[0].equals("archive")) return tomoe.archive.ArchiveCommand.run(args, out, err);

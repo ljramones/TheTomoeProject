@@ -266,3 +266,26 @@ CODEX-006 adds author-only, evidence-backed proposals and offline dossiers on a 
 ## Resolve identities and query story time
 
 Run `demo=$(python3 scripts/ferry-graph.py)` after building the JAR. Then run `java -jar target/tomoe.jar graph "$demo/archive.sqlite" state < "$demo/state.json"` to inspect possession at midnight with the supporting loan and ordering evidence. For daily work, search the archive, anchor an exact mention, review identity suggestions and establish cited facts explicitly. Back up decisions with `java -jar target/tomoe.jar archive backup "$demo/archive.sqlite" "$demo/backup.sqlite"`. [Entity and chronology commands](ENTITY-RESOLUTION.md) · [Frozen mention diagnostics](MENTION-DIAGNOSTICS.md)
+
+## Trace a mystery through a telling
+
+From the repository root, build the JAR and run the invented ferry story. The script first runs the 007 graph example, then makes a separate archive for the six-beat telling. Each request file contains the citations for that run.
+
+```sh
+mvn -o -q clean verify
+umask 077
+demo=$(python3 -B scripts/ferry-narrative.py)
+db="$demo/archive.sqlite"
+story() { java -jar target/tomoe.jar narrative "$db" "$@"; }
+cat "$demo/register-passage.json"
+story import < "$demo/register-passage.json"
+story view < "$demo/walk-view.json"
+story compare --markdown < "$demo/walk-cut.json"
+story first < "$demo/first-before.json"
+story first < "$demo/first-after.json"
+story view < "$demo/guard.json"
+story view --markdown < "$demo/director.json"
+story compare --markdown < "$demo/cut.json"
+```
+
+The registration selects the exact words “face stayed hidden,” names a beat and attaches its purpose to the mystery thread. The first view shows the approved observation in that telling. In the six-beat example, cutting the witness report removes the audience’s explanation for the guard’s next action. The private comparison and restricted director brief are separate local files. [Narrative records, commands and assessment](NARRATIVE-PLANNING.md)
