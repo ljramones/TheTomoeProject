@@ -246,6 +246,55 @@ def packaged(root, data):
         c.denied("passage", reference=ref)
 
 
+def hosted_trace(root):
+    synthetic = root / "synthetic"
+    synthetic.mkdir()
+    trace = root / "trace"
+    trace.mkdir(mode=0o700)
+    dataset = synthetic / "edition.json"
+    edition.save(dataset, edition.invented())
+    lease = synthetic / "lease.json"
+    grant = dict(pins=edition.pins([dataset]), supervisor=os.getpid())
+    edition.save(lease, grant)
+    jar = Path(os.environ.get("TOMOE_JAR", scripts.parent / "target/tomoe.jar")).resolve()
+    cmd = ["java", "-Dtomoe.reader.syntheticTrace=" + str(trace), "-jar", str(jar),
+           "reader", "serve", "--lease", str(lease)]
+    with closing(Client(lease, argv=cmd)) as c:
+        exchange(c, first=True)
+        assert len(c.request("tools/list")["result"]["tools"]) == 3
+        for _ in range(20):
+            exchange(c)
+            assert len(c.call("status")["chapters"]) == 2
+        offer = host["offer"]
+        changed = offer | {"_meta": {"privateTraceCanary": "never record this value"}}
+        assert c.request("initialize", changed)["error"]["code"] == -32600
+        ref = c.call("search", query="copper clock")["matches"][0]["reference"]
+        exchange(c)
+        assert "copper clock" in c.call("passage", reference=ref)["text"]
+        # Failure of the same RPC code at a different validation branch.
+        edition.save(lease, grant | {"generation": "revoked"})
+        assert c.request("initialize", offer)["error"]["code"] == -32600
+    log, = trace.glob("child-*.log")
+    assert log.stat().st_mode & 0o777 == 0o600
+    rows = log.read_text().splitlines()
+    grammar = runpy.run_path(str(scripts / "reader-hosted-trial.py"))["safe_line"]
+    assert all(grammar.fullmatch(row) for row in rows)
+    assert not grammar.fullmatch(rows[0] + " privateTraceCanary")
+    for reason in ("INITIALIZE_ACCEPTED", "COMPATIBLE_REINITIALIZE", "INITIALIZE_AWAITING_NOTIFICATION",
+                   "INITIALIZED_NOTIFICATION_MISSING", "INCOMPATIBLE_INITIALIZE changed-_meta",
+                   "READER_SCOPE_CHECK_FAILED", "TOOL_COMPLETED", "STREAM_ENDED"):
+        assert any(reason in row for row in rows), reason
+    assert all(secret not in log.read_text() for secret in
+               (ref, "privateTraceCanary", "never record", "copper clock", str(root)))
+    # An enabled trace on any other lease location is refused.
+    wrong = root / "other"
+    wrong.mkdir()
+    edition.save(wrong / "edition.json", edition.invented())
+    edition.save(wrong / "lease.json", dict(pins=edition.pins([wrong / "edition.json"]), supervisor=os.getpid()))
+    stopped = subprocess.run(cmd[:-1] + [str(wrong / "lease.json")], input=b"", capture_output=True)
+    assert stopped.returncode == 2 and not stopped.stdout and len(list(trace.iterdir())) == 1
+
+
 def refused(action):
     try:
         action()
@@ -534,6 +583,7 @@ def native_profile(root, data):
     if sys.platform != "darwin" or not shutil.which("tunnel-client"):
         return
     scoped_install(root, data)
+    runpy.run_path(str(scripts / "reader-loopback-test.py"), run_name="__main__")
     # Offline profile parser and native build. Neither command starts a tunnel or opens a keychain.
     route_dir = root / "native"
     route_dir.mkdir()
@@ -580,6 +630,8 @@ if __name__ == "__main__":
         data = selection(root)
         references(root, data)
         packaged(root, data)
+        with tempfile.TemporaryDirectory(dir=root) as diagnostic:
+            hosted_trace(Path(diagnostic))
         permissions(root, data)
         native_profile(root, data)
     print("Two-chapter reader regressions passed.")

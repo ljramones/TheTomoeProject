@@ -176,7 +176,11 @@ public final class ChapterReader implements AutoCloseable {
             }
             check(args.length == 4 && args[1].equals("serve") && args[2].equals("--lease"));
             try (var reader = new ChapterReader(Path.of(args[3]).toRealPath())) {
-                new McpStdio(reader, out).serve(in);
+                try (var trace = ReaderLifecycleTrace.open(reader.lease)) {
+                    var transport = new McpStdio(reader, out);
+                    transport.trace = trace;
+                    transport.serve(in);
+                }
             }
             return 0;
         } catch (Exception e) {

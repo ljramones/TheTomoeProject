@@ -91,3 +91,54 @@ The following runs the full suite, including packaged invented protocol tests an
 ```sh
 TOMOE_TEST_TOKENIZER="$PWD/../tokenizers/llama31.json" mvn -o -q verify
 ```
+
+## Diagnose a hosted synthetic reader (CODEX-010D-B)
+
+The investigated launch used the bound synthetic profile and a Java child pointing at its synthetic lease. The running client had `--mcp.stdio-send-initialized-notification` in its argument list. All 16 binding pins, three installation pins and 20 active lease pins verified. The deployed reader constructs a hosted exchange on the shared stdio transport. The accepted ferry and reader have identical disassembled instructions for `HostedExchange`. The reader enables this mode in its constructor. The operator worktree contains the accepted 010C revision in its ancestry. The inspection and replay found no reason to rebuild or repin the deployed installation.
+
+The local replay initialized for tool discovery, listed four tools, then completed 20 status invocations with repeated initialization and retrieved a search citation in a separate passage call. Strict context also worked. Both the deployed package and the diagnostic package passed through the installed tunnel client's loopback proxy with invented data, dummy credentials and the control-plane address set to loopback. The diagnostic replay observed one Java generation, 24 compatible renewals and 24 completed calls. This establishes that local discovery can leave the child ready and subsequent compatible initialization works. The original supervisor discarded process output. Its four reported hosted errors establish neither the discovery phase of this child nor the rejecting branch.
+
+### Run the instrumented edition
+
+The separate diagnostic binding uses the existing personal reader tunnel and the same dedicated login-Keychain item. Its signed helper accepts only the synthetic operation. It has its own private fixture, lease, PID, health endpoint and trace directory. The original reader's process lock prevents overlapping launches. Preparation is offline and can run while the original synthetic reader is active.
+
+```sh
+cd "$HOME/Dynamis/TheTomoeProject/workfiles/reader-010db-code"
+python3 -IB scripts/reader-hosted-trial.py prepare
+```
+
+1. Press **Control-C** in the foreground Terminal running the original synthetic reader. Wait for it to stop. Leave the ferry running if it is already in use.
+2. Start the prepared diagnostic launcher. Confirm the existing personal reader identifiers and enter `start synthetic` at the prompt. If macOS requests access to the dedicated reader Keychain item for the new signed helper, use **Allow** for this run. This trial requires no new key or setup.
+
+   ```sh
+   cd "$HOME/Dynamis/TheTomoeProject/workfiles/reader-010db-code"
+   python3 -IB scripts/reader-hosted-trial.py start
+   ```
+
+3. In a second Terminal, confirm polling and take an initial trace. Refresh discovery for the existing personal Book Two Reader in ChatGPT, then run `trace` again **before** the first explicit tool call. Record whether discovery produced an initialization, initialized notification and listing on a single PID. A cached catalog may produce no traffic.
+
+   ```sh
+   cd "$HOME/Dynamis/TheTomoeProject/workfiles/reader-010db-code"
+   python3 -IB scripts/reader-hosted-trial.py ready
+   python3 -IB scripts/reader-hosted-trial.py trace
+   ```
+
+4. Select only the Book Two Reader in the hosted conversation. Request status twice, search for `copper clock`, retrieve a returned reference in a separate passage call, then request context and a final status. Also retrieve the first chapter's closing sentence and the second chapter's opening sentence in separate passage calls. Use the local verifier for both citations and the complete randomized sentences. It records no approval or acceptance receipt.
+
+   ```sh
+   python3 -IB scripts/reader-hosted-trial.py trace
+   python3 -IB scripts/reader-hosted-trial.py verify
+   ```
+
+Share the sanitized trace and the order of the hosted successes or failures. The columns give Java PID, milliseconds since child start, event sequence and event details. Phase 0 is new, 1 awaits the initialized notification and 2 is ready. `DISPATCHED` marks a call accepted by the transport. `TOOL_COMPLETED` marks a successful tool response. An incompatible initialization identifies the changed offer categories. A failed scope check has its own reason. Other thrown validations identify a line in the pinned transport or offer validator. IDs, metadata values, arguments, citations, paths, exception messages and wording are excluded. A reported failure without a matching Java request requires investigation upstream. Polling alone cannot locate it.
+
+### Return to the installed reader
+
+Press **Control-C** in the diagnostic launch Terminal and wait for shutdown. Restart the original synthetic installation.
+
+```sh
+cd "$HOME/Dynamis/TheTomoeProject/workfiles/reader-010d-code"
+python3 -IB scripts/chapter-reader.py start synthetic
+```
+
+In another Terminal, from that same directory, run `python3 -IB scripts/chapter-reader.py ready`. Each Java restart requires fresh citation handles. The original reader approval workflow and the ferry launcher remain independent.

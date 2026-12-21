@@ -29,6 +29,9 @@ int main(int argc, char **argv) {
     @autoreleasepool {
         require(argc == 2);
         NSString *op = [NSString stringWithUTF8String:argv[1]];
+#ifdef READER_SYNTHETIC_ONLY
+        require([op isEqual:@"synthetic"]);
+#endif
         BOOL setup = [op isEqual:@"setup"];
         require(setup || [op isEqual:@"real"] || [op isEqual:@"synthetic"]);
         NSDictionary *pins = READER_PINS;

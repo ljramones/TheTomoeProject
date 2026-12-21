@@ -30,6 +30,7 @@ public final class McpStdio {
     final ExecutorService worker = Executors.newSingleThreadExecutor(Thread.ofVirtual().factory());
     final Map<String, Integer> directoryCursors = new HashMap<>();
     private final HostedExchange hosted;
+    ReaderLifecycleTrace trace;
     private boolean cancellable;
     private Thread executing;
     private boolean cancelled;
@@ -100,6 +101,7 @@ public final class McpStdio {
                 if (b == -1 && line.size() == 0)
                     break;
                 if (overflow) {
+                    if (trace != null) trace.event("INPUT_LIMIT_EXCEEDED");
                     error(JsonNull.INSTANCE, -32600);
                     continue;
                 }
@@ -115,15 +117,11 @@ public final class McpStdio {
                     }
                     q = JsonParser.parseString(text).getAsJsonObject();
                 } catch (Exception bad) {
+                    if (trace != null) trace.event("INVALID_JSON_FRAME");
                     error(JsonNull.INSTANCE, -32700);
                     continue;
                 }
-                try {
-                    receive(q);
-                } catch (Exception bad) {
-                    if (q.has("id") || !q.has("method"))
-                        error(validId(q.get("id")) ? q.get("id") : JsonNull.INSTANCE, -32600);
-                }
+                dispatch(q);
             }
         } finally {
             worker.shutdown();
@@ -131,6 +129,24 @@ public final class McpStdio {
                 worker.shutdownNow();
                 worker.awaitTermination(5, TimeUnit.SECONDS);
             }
+        }
+    }
+    private synchronized void dispatch(JsonObject q) {
+        int before = phase;
+        boolean busy = active != null || executing != null;
+        Exception failure = null;
+        if (trace != null) {
+            trace.responseCode = 0;
+            trace.checking = null;
+        }
+        try {
+            receive(q);
+        } catch (Exception bad) {
+            failure = bad;
+            if (q.has("id") || !q.has("method"))
+                error(validId(q.get("id")) ? q.get("id") : JsonNull.INSTANCE, -32600);
+        } finally {
+            if (trace != null) trace.request(q, before, phase, failure, hosted, busy);
         }
     }
     static boolean validId(JsonElement id) {
@@ -163,17 +179,24 @@ public final class McpStdio {
         }
         if (m.equals("initialize")) {
             boolean repeat = phase != 0;
-            if (repeat)
+            if (repeat) {
+                if (trace != null) trace.checking = phase == 1 ? "INITIALIZE_AWAITING_NOTIFICATION"
+                        : "INITIALIZE_IN_FLIGHT";
                 check(hosted != null && phase == 2 && active == null && executing == null);
+            }
+            if (trace != null) trace.checking = "INVALID_INITIALIZE_PARAMS";
             String version = need(params, "protocolVersion");
             need(params.getAsJsonObject("clientInfo"), "name");
             need(params.getAsJsonObject("clientInfo"), "version");
             check(params.get("capabilities").isJsonObject());
             var offer = hosted == null ? null : HostedExchange.offer(params);
             if (repeat) {
+                if (trace != null) trace.checking = "INCOMPATIBLE_INITIALIZE";
                 check(VERSION.equals(version) && offer.equals(hosted.initialOffer));
+                if (trace != null) trace.checking = "READER_SCOPE_CHECK_FAILED";
                 guard.current();
             }
+            if (trace != null) trace.checking = null;
             var capabilities = McpSchema.ServerCapabilities.builder().tools(false).build();
             String instructions;
             try (var text = McpStdio.class.getResourceAsStream(instructionsFile)) {
@@ -270,8 +293,12 @@ public final class McpStdio {
                 answer = toolError();
             }
             synchronized (this) {
-                if (!cancelled)
-                    send(id, answer);
+                if (!cancelled) {
+                    boolean sent = send(id, answer);
+                    if (trace != null && sent)
+                        trace.event(answer.get("isError").getAsBoolean() ? "TOOL_UNAVAILABLE" : "TOOL_COMPLETED");
+                    if (trace != null && !sent) trace.event("OUTPUT_LIMIT_EXCEEDED");
+                }
                 active = null;
                 executing = null;
             }
@@ -295,6 +322,7 @@ public final class McpStdio {
         return true;
     }
     synchronized void error(JsonElement id, int code) {
+        if (trace != null) trace.responseCode = code;
         output.println(JSON.toJson(fields("jsonrpc", "2.0", "id", id, "error",
                 fields("code", code, "message",
                         code == -32001 ? "Result exceeds the byte limit. Request fewer rows or a smaller range."
