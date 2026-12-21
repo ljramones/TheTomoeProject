@@ -14,6 +14,7 @@ public final class Main {
     }
 
     static int run(String[] args, PrintStream out, PrintStream err) {
+        if (args.length > 0 && args[0].equals("mcp")) return tomoe.archive.McpStdio.run(args, System.in, out, err);
         if (args.length > 0 && args[0].equals("editorial")) return tomoe.archive.EditorialCommand.run(args,out,err);
         if (args.length > 0 && args[0].equals("continuity")) return tomoe.archive.ContinuityCommand.run(args, out, err);
         if (args.length > 0 && args[0].equals("focus")) return tomoe.archive.FocusCommand.run(args, out, err);

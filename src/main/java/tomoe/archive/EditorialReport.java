@@ -112,8 +112,10 @@ final class EditorialReport {
             cards.add(candidate);
         }
         void result(Path folder, EditorialPacket.Manifest m, String arm, String label) throws Exception {
+            boundResult(ContinuityOutput.privatePath(folder), m, arm, label);
+        }
+        void boundResult(Path dir, EditorialPacket.Manifest m, String arm, String label) throws Exception {
             var pp = Objects.requireNonNull(m.packets().get(arm));
-            var dir = ContinuityOutput.privatePath(folder);
             var result = ContinuityCommand.read(dir.resolve("result.json"));
             if (!m.version().equals(str(result, "version")) || !m.run().equals(str(result, "run"))
                     || !arm.equals(str(result, "arm")) || !pp.hash().equals(str(result, "packetDigest"))

@@ -253,12 +253,16 @@ final class EditorialPacket {
     static Manifest verify(Database db, Path bundle) throws Exception {
         ContinuityOutput.privatePath(bundle);
         var m = JSON.fromJson(Files.readString(bundle.resolve("manifest.json")), Manifest.class);
+        return verifyBound(db, bundle, m, Path.of(m.request), m.draftPath == null ? null : Path.of(m.draftPath));
+    }
+
+    static Manifest verifyBound(Database db, Path bundle, Manifest m, Path request, Path draft) throws Exception {
         if (!VERSION.equals(m.version) || !fileHash(db.path).equals(m.archiveDigest)
-                || !fileHash(Path.of(m.request)).equals(m.requestDigest)
-                || m.draftPath != null && !fileHash(Path.of(m.draftPath)).equals(m.draftDigest)
+                || !fileHash(request).equals(m.requestDigest)
+                || (m.draftDigest != null ? draft == null || !fileHash(draft).equals(m.draftDigest) : draft != null)
                 || !hash(Files.readString(bundle.resolve("review.json")).stripTrailing()).equals(m.baselineDigest))
             throw new IllegalArgumentException("Stale editorial request");
-        var request = Path.of(m.request);
+
         var q = ContinuityCommand.read(request);
         if (!"author".equals(NarrativeBook.opt(q, "audience")))
             throw new IllegalArgumentException("Author packet only");

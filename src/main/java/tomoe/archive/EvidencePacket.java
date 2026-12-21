@@ -5,6 +5,7 @@ import static tomoe.archive.Retrieval.*;
 
 import java.nio.file.*;
 import java.util.*;
+import java.util.function.Function;
 
 /** Selections contain immutable source ranges. Only an explicit export writes the rendered evidence. */
 final class EvidencePacket {
@@ -19,6 +20,10 @@ final class EvidencePacket {
 
     static Result select(Ranked ranked, List<Group> order, TokenCounter encoder, int budget,
             boolean includePrivate, boolean distinctDocuments, List<String> trace) throws Exception {
+        return select(ranked, order, encoder, budget, includePrivate, distinctDocuments, trace, Span::ref);
+    }
+    static Result select(Ranked ranked, List<Group> order, TokenCounter encoder, int budget, boolean includePrivate,
+            boolean distinctDocuments, List<String> trace, Function<Span, String> citation) throws Exception {
         if (!encoder.exact())
             throw new IllegalArgumentException("A strict packet budget requires a verified exact tokenizer.");
         if (budget <= 0) throw new IllegalArgumentException("Budget must be positive.");
@@ -48,12 +53,12 @@ final class EvidencePacket {
                         && !contributes(text, ranked.query()))
                     omitted = "only repeats query wording";
                 else
-                    omitted = add(selected, proposed, ranked, encoder, budget);
+                    omitted = add(selected, proposed, ranked, encoder, budget, citation);
             }
             if (trace != null) trace.add(omitted == null ? "admitted" : omitted);
             if (omitted != null) reasons.merge(omitted, 1, Integer::sum);
         }
-        String packet = selected.isEmpty() ? null : render(ranked, selected);
+        String packet = selected.isEmpty() ? null : render(ranked, selected, citation);
         int tokens = packet == null ? 0 : encoder.count(packet);
         if (tokens > budget) throw new IllegalStateException("Final serialized packet exceeds its budget.");
         var refs = selected.stream().map(s -> s.span.ref()).toList();
@@ -99,7 +104,7 @@ final class EvidencePacket {
     }
 
     private static String add(ArrayList<Selection> selected, Selection next, Ranked ranked, TokenCounter encoder,
-            int budget) throws Exception {
+            int budget, Function<Span, String> citation) throws Exception {
         var trial = new ArrayList<>(selected);
         // Two editions may share a paragraph before diverging. Keep its alternate citations in
         // the manifest and print only the new suffix, with its own exact revision range.
@@ -132,12 +137,15 @@ final class EvidencePacket {
             it.remove();
         }
         trial.add(next);
-        if (encoder.count(render(ranked, trial)) > budget) return "coherent span exceeds budget";
+        if (encoder.count(render(ranked, trial, citation)) > budget) return "coherent span exceeds budget";
         selected.clear();
         selected.addAll(trial);
         return null;
     }
     static String render(Ranked ranked, List<Selection> selected) {
+        return render(ranked, selected, Span::ref);
+    }
+    static String render(Ranked ranked, List<Selection> selected, Function<Span, String> citation) {
         var out = new StringBuilder("# Evidence\n\n")
                           .append(ranked.query().original())
                           .append("\n\nCoverage: ")
@@ -146,7 +154,7 @@ final class EvidencePacket {
                           .append(ranked.coverage().get("inventoryWarnings"))
                           .append(" inventory warnings.\n");
         for (var item : selected)
-            out.append("\n[").append(item.span.ref()).append("]\n").append(readable(item.span.raw())).append('\n');
+            out.append("\n[").append(citation.apply(item.span)).append("]\n").append(readable(item.span.raw())).append('\n');
         return out.toString();
     }
     static void export(Database db, Path requested, Result result) throws Exception {

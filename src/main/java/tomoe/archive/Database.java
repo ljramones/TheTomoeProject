@@ -17,9 +17,15 @@ final class Database implements AutoCloseable {
     final Path path;
 
     private Database(Path path, boolean writable) throws SQLException {
+        this(path, writable, false);
+    }
+
+    private Database(Path path, boolean writable, boolean immutable) throws SQLException {
         this.path = path;
-        connection = DriverManager.getConnection(
-                "jdbc:sqlite:" + path.toUri().toASCIIString() + (writable ? "?mode=rw" : "?mode=ro"));
+        connection = DriverManager.getConnection("jdbc:sqlite:" + path.toUri().toASCIIString()
+                + (writable ? "?mode=rw"
+                                : immutable ? "?mode=ro&immutable=1"
+                                            : "?mode=ro"));
         try {
             execute("PRAGMA foreign_keys=ON");
             execute("PRAGMA temp_store=MEMORY");
@@ -98,8 +104,34 @@ final class Database implements AutoCloseable {
         }
     }
 
+    static Database snapshot(Path source) throws Exception {
+        Path path = safePath(source);
+        regular(path);
+        for (String suffix : List.of("-wal", "-shm", "-journal"))
+            if (Files.exists(Path.of(path + suffix), NOFOLLOW_LINKS))
+                throw new IOException("Standalone backup required");
+        try (var input = Files.newInputStream(path)) {
+            byte[] header = input.readNBytes(20);
+            if (header.length != 20 || header[18] != 1 || header[19] != 1)
+                throw new IOException("Standalone rollback-format backup required");
+        }
+        var db = new Database(path, false, true);
+        try {
+            db.execute("PRAGMA query_only=ON");
+            if (db.number("PRAGMA user_version") != 1 || db.number("select count(*) from archive") != 1
+                    || !"ok".equals(db.scalar("PRAGMA quick_check"))
+                    || !db.rows("PRAGMA foreign_key_check").isEmpty())
+                throw new IOException("Unsupported snapshot");
+            return db;
+        } catch (Exception e) {
+            db.close();
+            throw e;
+        }
+    }
+
     static void init(Path destination, String universe) throws Exception {
-        if (universe.isBlank()) throw new IllegalArgumentException("Supply a universe name.");
+        if (universe.isBlank())
+            throw new IllegalArgumentException("Supply a universe name.");
         Path file = reserve(destination);
         try (var db = new Database(file, true)) {
             db.transaction(true, () -> {

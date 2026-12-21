@@ -5,6 +5,7 @@ import static tomoe.archive.GraphStore.*;
 import static tomoe.archive.NarrativeBook.*;
 import com.google.gson.*;
 import java.util.*;
+import java.util.function.Predicate;
 
 /** Two independent clocks. Restricted renderers receive only these deliberately small projections. */
 final class NarrativeView {
@@ -12,7 +13,13 @@ final class NarrativeView {
     final JsonObject telling;
     final List<JsonObject> order, decisions;
     final Set<String> grants;
+    final Predicate<String> scope;
     NarrativeView(NarrativeBook book, JsonObject telling, List<JsonObject> order) throws Exception {
+        this(book, telling, order, ref -> true);
+    }
+    NarrativeView(NarrativeBook book, JsonObject telling, List<JsonObject> order, Predicate<String> scope)
+            throws Exception {
+        this.scope = scope;
         this.book = book;
         this.telling = telling;
         this.order = order;
@@ -81,7 +88,7 @@ final class NarrativeView {
                         && (!d.detail().has("requires") || refs.containsAll(strings(d.detail(), "requires"))));
     }
     boolean permitted(JsonObject span) throws Exception {
-        return visible(book.db, need(span, "ref"), grants);
+        return scope.test(need(span, "ref")) && visible(book.db, need(span, "ref"), grants);
     }
     String revision(JsonObject span) {
         return need(span, "ref").split(":")[0];

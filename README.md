@@ -2,6 +2,8 @@
 
 Tomoe inventories Scrivener 3 projects, compares the writing in two books and searches a persistent local archive on your Mac. The tree follows the binder from top to bottom, including research and trash. Under each item, it lists the files it found and whether it could read a byte. The scan runs locally and opens the project read-only.
 
+To try the local MCP server, start with the invented ferry. The walkthrough shows what the author and director can each learn about the same scene. [Ten-minute ferry walkthrough](#local-mcp-server--ten-minute-ferry-walkthrough)
+
 ## Build and try the example
 
 From the repository root, use JDK 25 and Maven 3.9 or later. Check `mvn -v` to see which JDK Maven uses. The first build may download dependencies.
@@ -341,3 +343,31 @@ The rule limits, optional local decisions, registered ferry example and private 
 ## Request a comparative editorial reading
 
 The offline `editorial export` command writes complete, source-bound Markdown requests. `editorial import` checks a returned answer against its original request. `editorial render` places cited suggestions next to the unchanged Java reading. The author report opens as a local HTML file. [Commands, comparison results and evidence limits](EDITORIAL-COMPARISON.md)
+
+## Local MCP server · ten-minute ferry walkthrough
+
+**A local MCP server controls what it releases. A connected assistant can send that material to its model provider, keep transcripts or pass results to other tools.** Use the invented ferry for client setup. The walkthrough below uses a non-model client and runs entirely on this machine.
+
+From the repository root, build with Java 25 and create a fresh demo directory. Maven needs the pinned dependencies on the first build. Use `mvn -o -q verify` once they are cached.
+
+```sh
+mvn -q verify
+demo=$(python3 -B scripts/mcp-demo.py)
+python3 -B scripts/mcp-client.py "$demo"
+```
+
+The client lists the available tools, calls them, follows the guard’s testimony back to the passage, checks the cloak at midnight and opens a separate director session. Each server exits when its client closes stdin. To launch one yourself, configure your local stdio client with the following executable and arguments. A manual launch waits for newline-delimited protocol messages. Press Control-D to finish.
+
+```sh
+java -jar "$PWD/target/tomoe.jar" mcp serve --config "$demo/author.json"
+java -jar "$PWD/target/tomoe.jar" mcp serve --config "$demo/director.json"
+```
+
+The demo creates separate example Codex configurations with absolute paths. Inspect each registration without a chat or model call.
+
+```sh
+CODEX_HOME="$demo/codex-author" codex mcp get tomoe_ferry --json
+CODEX_HOME="$demo/codex-director" codex mcp get tomoe_ferry --json
+```
+
+Use `tools/list` for discovery and `tomoe_status` for the current session’s review and placement handles. If context generation is missing, check the optional local Burr configuration. If startup fails, check the absolute configuration path, snapshot fingerprint, permissions and sidecars. A stale handle requires a new lookup. [MCP setup, tool contract, transcript and verification](MCP.md)
