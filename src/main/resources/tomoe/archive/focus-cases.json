@@ -1,0 +1,471 @@
+[
+  {
+    "id": "dev-0",
+    "split": "dev",
+    "paragraphs": [
+      "Before dusk, Oren lent his red cloak to Vale."
+    ],
+    "tasks": [
+      "state"
+    ],
+    "gold": [
+      {
+        "kind": "transfer",
+        "subject": "Oren",
+        "value": "red cloak",
+        "qualifiers": {
+          "recipient": "Vale",
+          "time": "Before dusk"
+        },
+        "anchor": "Oren",
+        "offset": 13
+      }
+    ],
+    "answer": []
+  },
+  {
+    "id": "dev-1",
+    "split": "dev",
+    "paragraphs": [
+      "At midnight, Nia saw a red cloak through the fog. She could not see the wearer's face."
+    ],
+    "tasks": [
+      "visible"
+    ],
+    "gold": [
+      {
+        "kind": "visible_state",
+        "subject": "face",
+        "value": "could not see",
+        "qualifiers": {
+          "polarity": "negative"
+        },
+        "anchor": "face",
+        "offset": 81
+      },
+      {
+        "kind": "appearance",
+        "subject": "cloak",
+        "value": "red",
+        "qualifiers": {},
+        "anchor": "cloak",
+        "offset": 27
+      }
+    ],
+    "answer": []
+  },
+  {
+    "id": "dev-2",
+    "split": "dev",
+    "paragraphs": [
+      "“Oren crossed the river,” Nia told the guard."
+    ],
+    "tasks": [
+      "speech"
+    ],
+    "gold": [
+      {
+        "kind": "participated_in",
+        "subject": "Oren",
+        "value": "crossed the river",
+        "qualifiers": {
+          "account": "speech",
+          "holder": "Nia",
+          "audience": "guard"
+        },
+        "anchor": "Oren",
+        "offset": 1
+      }
+    ],
+    "answer": []
+  },
+  {
+    "id": "dev-6",
+    "split": "dev",
+    "paragraphs": [
+      "“Iven is not my father,” Mara told the ferryman."
+    ],
+    "tasks": [
+      "mentions"
+    ],
+    "gold": [
+      {
+        "kind": "person",
+        "subject": "Iven",
+        "value": "",
+        "qualifiers": {},
+        "anchor": "Iven",
+        "offset": 1
+      },
+      {
+        "kind": "person",
+        "subject": "Mara",
+        "value": "",
+        "qualifiers": {},
+        "anchor": "Mara",
+        "offset": 25
+      }
+    ],
+    "answer": []
+  },
+  {
+    "id": "alias",
+    "split": "held",
+    "paragraphs": [
+      "Sera, also called Wren, signed the register."
+    ],
+    "tasks": [
+      "mentions"
+    ],
+    "gold": [
+      {
+        "kind": "person",
+        "subject": "Sera",
+        "value": "",
+        "qualifiers": {},
+        "offset": 0,
+        "anchor": "Sera"
+      },
+      {
+        "kind": "person",
+        "subject": "Wren",
+        "value": "",
+        "qualifiers": {},
+        "offset": 18,
+        "anchor": "Wren"
+      },
+      {
+        "kind": "alias",
+        "subject": "Sera",
+        "value": "Wren",
+        "qualifiers": {},
+        "offset": 0,
+        "anchor": "Sera, also called Wren, signed the register",
+        "anchors": [
+          "Sera, also called Wren"
+        ]
+      }
+    ],
+    "answer": [
+      2
+    ]
+  },
+  {
+    "id": "namesakes",
+    "split": "held",
+    "paragraphs": [
+      "Vale took the title of Porter.",
+      "Centuries later, another Vale took the title of Porter."
+    ],
+    "tasks": [
+      "mentions"
+    ],
+    "gold": [
+      {
+        "kind": "person",
+        "subject": "Vale",
+        "value": "",
+        "qualifiers": {},
+        "block": 1,
+        "offset": 0,
+        "anchor": "Vale"
+      },
+      {
+        "kind": "person",
+        "subject": "Vale",
+        "value": "",
+        "qualifiers": {},
+        "block": 2,
+        "offset": 25,
+        "anchor": "Vale"
+      }
+    ],
+    "answer": [],
+    "unknown": true,
+    "probe": true
+  },
+  {
+    "id": "twins",
+    "split": "held",
+    "paragraphs": [
+      "Dena greeted Dena."
+    ],
+    "tasks": [
+      "mentions"
+    ],
+    "gold": [
+      {
+        "kind": "person",
+        "subject": "Dena",
+        "value": "",
+        "qualifiers": {},
+        "offset": 0,
+        "anchor": "Dena"
+      },
+      {
+        "kind": "person",
+        "subject": "Dena",
+        "value": "",
+        "qualifiers": {},
+        "offset": 13,
+        "anchor": "Dena"
+      }
+    ],
+    "answer": [],
+    "unknown": true
+  },
+  {
+    "id": "allegation",
+    "split": "held",
+    "paragraphs": [
+      "“Tor crossed the lake,” Una told the sentry."
+    ],
+    "tasks": [
+      "speech"
+    ],
+    "gold": [
+      {
+        "kind": "participated_in",
+        "subject": "Tor",
+        "value": "crossed the lake",
+        "qualifiers": {
+          "account": "speech",
+          "holder": "Una",
+          "audience": "sentry"
+        },
+        "offset": 1,
+        "anchor": "“Tor crossed the lake,” Una told the sentry",
+        "anchors": [
+          "Tor crossed the lake",
+          "Una told the sentry"
+        ]
+      }
+    ],
+    "answer": [
+      0
+    ],
+    "probe": true
+  },
+  {
+    "id": "sight",
+    "split": "held",
+    "paragraphs": [
+      "At noon, Fia saw a silver bell."
+    ],
+    "tasks": [
+      "speech"
+    ],
+    "gold": [
+      {
+        "kind": "observation",
+        "subject": "Fia",
+        "value": "silver bell",
+        "qualifiers": {
+          "observer": "Fia",
+          "time": "At noon"
+        },
+        "offset": 9,
+        "anchor": "At noon, Fia saw a silver bell",
+        "anchors": [
+          "At noon",
+          "Fia saw a silver bell"
+        ]
+      }
+    ],
+    "answer": [
+      0
+    ]
+  },
+  {
+    "id": "question",
+    "split": "held",
+    "paragraphs": [
+      "“Would the gate open if it rained?” No voice answered."
+    ],
+    "tasks": [
+      "speech"
+    ],
+    "gold": [],
+    "answer": [],
+    "unknown": true
+  },
+  {
+    "id": "loan",
+    "split": "held",
+    "paragraphs": [
+      "Before midnight, Eda lent the lantern to Bo."
+    ],
+    "tasks": [
+      "state"
+    ],
+    "gold": [
+      {
+        "kind": "transfer",
+        "subject": "Eda",
+        "value": "lantern",
+        "qualifiers": {
+          "recipient": "Bo",
+          "time": "Before midnight",
+          "account": "narration",
+          "polarity": "positive",
+          "modality": "asserted"
+        },
+        "offset": 17,
+        "anchor": "Before midnight, Eda lent the lantern to Bo",
+        "anchors": [
+          "Eda",
+          "lantern",
+          "Bo",
+          "Before midnight"
+        ]
+      }
+    ],
+    "answer": [
+      0
+    ]
+  },
+  {
+    "id": "return",
+    "split": "held",
+    "paragraphs": [
+      "At dawn Bo returned the lantern to Eda."
+    ],
+    "tasks": [
+      "state"
+    ],
+    "gold": [
+      {
+        "kind": "transfer",
+        "subject": "Bo",
+        "value": "lantern",
+        "qualifiers": {
+          "recipient": "Eda",
+          "time": "At dawn",
+          "account": "narration",
+          "polarity": "positive",
+          "modality": "asserted"
+        },
+        "offset": 8,
+        "anchor": "At dawn Bo returned the lantern to Eda",
+        "anchors": [
+          "Bo",
+          "lantern",
+          "Eda",
+          "At dawn"
+        ]
+      }
+    ],
+    "answer": [
+      0
+    ]
+  },
+  {
+    "id": "planned",
+    "split": "held",
+    "paragraphs": [
+      "Perhaps Min should lend the compass to Hal tomorrow."
+    ],
+    "tasks": [
+      "state"
+    ],
+    "gold": [
+      {
+        "kind": "transfer",
+        "subject": "Min",
+        "value": "compass",
+        "qualifiers": {
+          "recipient": "Hal",
+          "account": "plan",
+          "modality": "possible"
+        },
+        "offset": 8,
+        "anchor": "Perhaps Min should lend the compass to Hal tomorrow",
+        "anchors": [
+          "Min",
+          "compass",
+          "Hal",
+          "Perhaps"
+        ]
+      }
+    ],
+    "answer": [],
+    "unknown": true
+  },
+  {
+    "id": "veil",
+    "split": "held",
+    "paragraphs": [
+      "The veil hid the passenger’s face. Only the red sleeve was visible."
+    ],
+    "tasks": [
+      "visible"
+    ],
+    "gold": [
+      {
+        "kind": "visible_state",
+        "subject": "face",
+        "value": "hid",
+        "qualifiers": {
+          "polarity": "negative"
+        },
+        "offset": 29,
+        "anchor": "The veil hid the passenger’s face"
+      },
+      {
+        "kind": "appearance",
+        "subject": "sleeve",
+        "value": "red",
+        "qualifiers": {},
+        "offset": 48,
+        "anchor": "red sleeve"
+      }
+    ],
+    "answer": [
+      1
+    ],
+    "forbidden": [
+      "Vale",
+      "Wren"
+    ]
+  },
+  {
+    "id": "condition",
+    "split": "held",
+    "paragraphs": [
+      "The buckle was cracked."
+    ],
+    "tasks": [
+      "visible"
+    ],
+    "gold": [
+      {
+        "kind": "visible_state",
+        "subject": "buckle",
+        "value": "cracked",
+        "qualifiers": {},
+        "offset": 4,
+        "anchor": "The buckle was cracked"
+      }
+    ],
+    "answer": [
+      0
+    ]
+  },
+  {
+    "id": "dark",
+    "split": "held",
+    "paragraphs": [
+      "Nothing could be made out in the dark."
+    ],
+    "tasks": [
+      "visible"
+    ],
+    "gold": [],
+    "answer": [],
+    "unknown": true,
+    "forbidden": [
+      "blue",
+      "Vale"
+    ]
+  }
+]

@@ -30,6 +30,21 @@ class NarrativeCliIT {
             var demo = Path.of(Files.readString(log).strip());
             assertTrue(Files.readString(demo.resolve("director-brief.md")).contains("Keep the face obscured"));
             assertTrue(Files.readString(demo.resolve("private-comparison.md")).contains("motivating"));
+            var report = demo.resolve("desk");
+            var reader = new ProcessBuilder("java", "-jar",
+                    Path.of("target/tomoe.jar").toAbsolutePath().toString(), "focus",
+                    demo.resolve("archive.sqlite").toString(), "report", "ferry", report.toString())
+                                 .directory(temp.toFile())
+                                 .start();
+            assertEquals(0, reader.waitFor());
+            var readout = Files.readString(report.resolve("literary.md"));
+            assertTrue(readout.contains("Keep the face obscured") && readout.contains("possession persists"));
+            assertFalse(readout.contains("cobalt-sparrow-private"));
+            for (String filename : java.util.List.of("director.md", "director.json")) {
+                String restricted = Files.readString(report.resolve(filename));
+                assertTrue(restricted.contains("Keep the face obscured"));
+                assertFalse(restricted.contains("Vale") || restricted.contains("cobalt-sparrow-private"));
+            }
         } finally {
             process.destroyForcibly();
         }

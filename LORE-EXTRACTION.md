@@ -40,9 +40,9 @@ lore stats "$db" > "$demo/run-costs.json"
 
 The answer keys cover 28 invented cases. Two development cases have manually seeded authorial-knowledge restrictions. The eligible split is ten development and sixteen held-out cases, including repeated notes kept together. Probe runs use two development inputs. Repeat and shuffle use three held-out inputs with two independent hints each. Their only alternative order swaps those two hints. Focal wording, source IDs, table order and speaker sequence remain fixed. The scorer matches one proposal per labelled fact within its source window, checking direction, evidence and required qualifiers. It also scores qualifier slots independently. Structurally rejected proposals contribute to validation costs. Missing facts on failed windows count against coverage. A structurally valid empty answer counts as an abstention.
 
-## Verified private pilot
+## Historical private pilot
 
-For the completed experiment, use the existing review file specified in the completion report. A fresh pilot requires a closed snapshot matching the accepted fingerprint, the same two authorized projects and permission for local inference. The restore helper makes a new owner-only directory and verifies the source and copy against the fingerprint before opening the copy for integrity and foreign key checks. These commands use the accepted snapshot when present on this Mac.
+The original private blind review is preserved as historical evidence. CODEX-008A retired manual scoring. Use the [scene assessment](FOCUSED-EXTRACTION.md) for current work. A fresh pilot requires a closed snapshot matching the accepted fingerprint, the same two authorized projects and permission for local inference. The restore helper makes a new owner-only directory and verifies the source and copy against the fingerprint before opening the copy for integrity and foreign key checks. These commands use the accepted snapshot when present on this Mac.
 
 ```sh
 umask 077
@@ -58,11 +58,7 @@ for arm in inkling mistral qwen; do
 done
 lore stats "$db" > "$trial/run-costs.json"
 lore compare "$db" workfiles/reports/codex-005a.yGyGtaR3/real-full.json "$tokenizer" "$trial/dossiers.json" > "$trial/packet-counts.json"
-lore blind "$db" "$trial/blind-author-review.html"
-open "$trial/blind-author-review.html"
 ```
-
-Press **Lock expectations and open sets** after independently listing each window's expected facts. Assess each anonymous set, record missed facts, edits and hands-on seconds, then choose **Save private judgments**. Use the browser's save dialog to select the same private report directory. Keep the adjacent key closed until judging is complete. Reopen the saved HTML to begin a new review. Browser edits last only until the page closes.
 
 ## Source and generation controls
 
@@ -75,7 +71,7 @@ Press **Lock expectations and open sets** after independently listing each windo
 
 ## Offline review commands
 
-Review, evidence, dossier and blind exports require fresh destination filenames. Lists return ten records by default. Use an offset for the next page.
+Review, evidence and dossier exports require fresh destination filenames. Lists return ten records by default. Use an offset for the next page.
 
 ```sh
 lore review "$db" java 10 "$trial/review-page-2.json"

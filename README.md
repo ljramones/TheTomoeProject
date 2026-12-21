@@ -261,7 +261,7 @@ The reader targets Scrivener 3's 2.x binder XML and UUID data directories. It sk
 
 ## Local lore extraction
 
-CODEX-006 adds author-only, evidence-backed proposals and offline dossiers on a restored archive. The guide includes the invented demo, bounded two-project pilot, blind author review, exact packet comparison and backup commands. [Local lore extraction](LORE-EXTRACTION.md)
+CODEX-006 adds author-only, evidence-backed proposals and offline dossiers on a restored archive. The guide includes the invented demo, historical two-project pilot, exact packet comparison and backup commands. [Local lore extraction](LORE-EXTRACTION.md)
 
 ## Resolve identities and query story time
 
@@ -289,3 +289,18 @@ story compare --markdown < "$demo/cut.json"
 ```
 
 The registration selects the exact words “face stayed hidden,” names a beat and attaches its purpose to the mystery thread. The first view shows the approved observation in that telling. In the six-beat example, cutting the witness report removes the audience’s explanation for the guard’s next action. The private comparison and restricted director brief are separate local files. [Narrative records, commands and assessment](NARRATIVE-PLANNING.md)
+
+## Read a scene assessment
+
+The writing-desk report gives three or four short answers and links each one to the exact archived passage. The technical report separately compares Java patterns, a combined model prompt and four focused passes. Both reports open locally after generation. The old blind scoring workflow is retired.
+
+Try the invented ferry example from the repository root with the existing local Maven dependencies.
+
+```sh
+mvn -o -q clean verify
+demo=$(python3 -B scripts/ferry-narrative.py)
+java -jar target/tomoe.jar focus "$demo/archive.sqlite" report ferry "$demo/desk"
+open "$demo/desk/literary.md"
+```
+
+The command uses the previously registered ferry evidence, chronology and approved screen instruction. It makes zero inference calls. For the private pilot, reproducible commands, results and recommendations, see [Specialized extraction](FOCUSED-EXTRACTION.md).

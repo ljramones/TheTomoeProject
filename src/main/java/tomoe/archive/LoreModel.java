@@ -12,6 +12,10 @@ final class LoreModel {
             String status, String content, int prompt, int generated, long loadMs, long elapsed, boolean plain) {}
     static Output call(LocalOllama local, LocalOllama.Model model, LocalOllama.Installation install, String input,
             boolean plain) throws Exception {
+        return call(local, model, install, input, plain, PROMPT, schema(), CAP);
+    }
+    static Output call(LocalOllama local, LocalOllama.Model model, LocalOllama.Installation install, String input,
+            boolean plain, String instruction, Object format, int cap) throws Exception {
         long start = System.nanoTime();
         String status = "invalid response";
         int prompt = 0, gen = 0;
@@ -21,10 +25,10 @@ final class LoreModel {
         try {
             var res = local.call("chat",
                     fields("model", model.tag, "stream", false, "think", false, "keep_alive", "2m", "format",
-                            plain ? "json" : schema(), "options",
-                            fields("seed", 17, "temperature", 0, "num_ctx", 8192, "num_predict", CAP), "messages",
+                            plain ? "json" : format, "options",
+                            fields("seed", 17, "temperature", 0, "num_ctx", 8192, "num_predict", cap), "messages",
                             List.of(fields("role", "system", "content",
-                                            PROMPT + (plain ? " JSON schema: " + JSON.toJson(schema()) : "")),
+                                            instruction + (plain ? " JSON schema: " + JSON.toJson(format) : "")),
                                     fields("role", "user", "content", input))));
             prompt = res.get("prompt_eval_count").getAsInt();
             gen = res.get("eval_count").getAsInt();
@@ -32,7 +36,7 @@ final class LoreModel {
             if ("length".equals(LocalOllama.string(res, "done_reason")))
                 status = "truncated";
             else if (res.get("done").getAsBoolean() && "stop".equals(LocalOllama.string(res, "done_reason"))
-                    && model.tag.equals(LocalOllama.string(res, "model")) && prompt > 0 && prompt + CAP < 8192
+                    && model.tag.equals(LocalOllama.string(res, "model")) && prompt > 0 && prompt + cap < 8192
                     && local.resident(model, install.digest())
                     && !res.getAsJsonObject("message").has("tool_calls")) {
                 return new Output("completed", LocalOllama.string(res.getAsJsonObject("message"), "content"),

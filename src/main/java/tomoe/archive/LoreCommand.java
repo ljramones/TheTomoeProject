@@ -157,11 +157,6 @@ public final class LoreCommand {
                                     encoder, args[5]);
                         }
                     }
-                    case "blind" -> {
-                        if (args.length != 4)
-                            throw new IllegalArgumentException();
-                        yield LoreReview.exportBlind(db, args[3]);
-                    }
                     default -> throw new IllegalArgumentException();
                 };
                 out.println(JSON.toJson(report));

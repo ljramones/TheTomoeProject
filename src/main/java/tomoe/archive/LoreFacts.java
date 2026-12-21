@@ -217,10 +217,13 @@ final class LoreFacts {
         return v.getAsString();
     }
     static Result baseline(Window w) {
+        return validate(w, JSON.toJson(fields("facts", patterns(w, List.of("Oren", "Vale", "Nia", "Iven", "Mara", "Ash")))));
+    }
+    static List<Fact> patterns(Window w, List<String> dictionary) {
         var out = new ArrayList<Fact>();
         for (var b : w.blocks)
             if (b.focal) {
-                for (String n : List.of("Oren", "Vale", "Nia", "Iven", "Mara", "Ash")) {
+                for (String n : dictionary) {
                     var m = Pattern.compile("\\b" + n + "\\b").matcher(b.text);
                     while (m.find())
                         out.add(new Fact("person", n, "", Map.of(), List.of(new Proof(b.id, n, m.start()))));
@@ -245,6 +248,6 @@ final class LoreFacts {
                             List.of(new Proof(b.id, b.text, 0))));
                 }
             }
-        return validate(w, JSON.toJson(fields("facts", out)));
+        return out;
     }
 }
