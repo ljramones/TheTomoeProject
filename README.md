@@ -8,6 +8,8 @@ To ask follow-up questions through an assistant, prepare the synthetic author an
 
 Open the illustrated ferry at midnight, follow a costume detail to its evidence, or print the separately released illustrator card. [Visual bible and colour-change walkthrough](VISUAL-BIBLE.md)
 
+Read the three-scene ferry screenplay, compare two endings and inspect their episode clocks. [Screenwriting and episode planning](SCREENPLAY.md)
+
 ## Build and try the example
 
 From the repository root, use JDK 25 and Maven 3.9 or later. Check `mvn -v` to see which JDK Maven uses. The first build may download dependencies.

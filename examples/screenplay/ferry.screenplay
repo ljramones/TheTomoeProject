@@ -1,0 +1,31 @@
+Title: The Empty Peg
+
+# dusk | INT. FERRY HOUSE — DUSK
+hook | action | Oren shoulders the door shut. His red cloak catches on the latch; the door pulls him back a step.
+fold | action | He frees the wool. Shakes it once. A little fan of red opens in the last strip of sun, then folds in on itself.
+peg | action | He hangs the cloak from a peg. His hand stays there until the swinging stops.
+latch | sound | The latch drops. The strip of sun narrows to a thread.
+
+# crossing | EXT. FERRY LANDING — MIDNIGHT
+rope | action | A rope draws tight against a post. Nia feels the knock through the boards under her feet.
+oar | sound | Water ticks from an oar. Three drops, close together. Then one.
+red | action | A fold of red opens and shuts on the water. Nia steps off the dry boards onto the last plank.
+hood | action | The PASSENGER bends into the wind. Under the hood there is only dark. Fog takes the bow first.
+breath | action | Nia cups a hand to her mouth. The hand stays there. The ferry slips past the end of the plank.
+lastA | action | One last drip. She lowers her hand.
+lastB | action | Her lips part. One fold of red winks out. Even the oar is quiet now. Nia lowers her hand without a sound.
+
+# account | INT. WATCH ROOM — BEFORE DAWN
+cup | action | The guard sets down a tin cup. It rocks on its rim. Nia stands inside the door, both hands still cupped together.
+say | NIA | I saw the keeper cross.
+still | action | The guard puts one finger on the rim. The cup stops. He leaves his finger there. Neither of them speaks.
+
+# dawn | EXT. FERRY HOUSE — DAWN
+step | action | The guard walks up to the ferry house. Oren lifts the latch with a thumb. Neither steps aside.
+ask | GUARD | What time did you tie up last night?
+door | action | Oren looks back into the house. Behind him the peg is bare. The guard waits in the doorway.
+
+@ A 1 titles=open roll=ledger lost=bell hands=return pS1=dusk pS2=crossing pS3=account credits=end
+@ A 2 pS4=dawn pS5=loan pS6=reveal
+@ B 1 titles=open roll=ledger lost=bell hands=return pS1=dusk pS2=crossing credits=end
+@ B 2 pS3=account pS4=dawn pS5=loan pS6=reveal
