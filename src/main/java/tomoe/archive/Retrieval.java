@@ -133,11 +133,21 @@ final class Retrieval {
 
     static Ranked rank(Database db, Query query, Discovery.Filters filters, boolean excludePrivate)
             throws Exception {
+        return rank(db, query, filters, excludePrivate, null);
+    }
+
+    // A production view grants access to whole reviewed revisions. Null denotes local author review.
+    static Ranked rank(Database db, Query query, Discovery.Filters filters, boolean excludePrivate,
+            Set<String> disclosed) throws Exception {
         var args = new ArrayList<Object>();
         String where = Discovery.where(filters, args);
         if (excludePrivate)
             where += " AND NOT EXISTS(SELECT 1 FROM label l WHERE l.occurrence=f.occurrence AND "
                     + "l.name='authorial-knowledge')";
+        if (disclosed != null) {
+            where += " AND f.revision IN (SELECT value FROM json_each(?))";
+            args.add(JSON.toJson(disclosed));
+        }
         var docs = db.rows("SELECT f.alias,f.occurrence,f.revision,f.title,f.path,f.branch,f.role,p.raw FROM "
                         + "current_file f JOIN payload p ON p.id=f.payload" + where
                         + " AND f.status='extracted' ORDER BY f.alias,f.path",

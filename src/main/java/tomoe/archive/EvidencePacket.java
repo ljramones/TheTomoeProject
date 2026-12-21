@@ -14,6 +14,11 @@ final class EvidencePacket {
 
     static Result select(Ranked ranked, List<Group> order, TokenCounter encoder, int budget,
             boolean includePrivate) throws Exception {
+        return select(ranked, order, encoder, budget, includePrivate, false, null);
+    }
+
+    static Result select(Ranked ranked, List<Group> order, TokenCounter encoder, int budget,
+            boolean includePrivate, boolean distinctDocuments, List<String> trace) throws Exception {
         if (!encoder.exact())
             throw new IllegalArgumentException("A strict packet budget requires a verified exact tokenizer.");
         if (budget <= 0) throw new IllegalArgumentException("Budget must be positive.");
@@ -26,6 +31,9 @@ final class EvidencePacket {
                 omitted = "partial lexical match";
             else if (selected.size() >= MAX_SPANS)
                 omitted = "evidence breadth limit";
+            else if (distinctDocuments
+                    && selected.stream().anyMatch(s -> s.span.document() == candidate.span().document()))
+                omitted = "source already sampled";
             else {
                 var span = candidate.span();
                 Selection proposed = new Selection(span, group.sources());
@@ -42,6 +50,7 @@ final class EvidencePacket {
                 else
                     omitted = add(selected, proposed, ranked, encoder, budget);
             }
+            if (trace != null) trace.add(omitted == null ? "admitted" : omitted);
             if (omitted != null) reasons.merge(omitted, 1, Integer::sum);
         }
         String packet = selected.isEmpty() ? null : render(ranked, selected);

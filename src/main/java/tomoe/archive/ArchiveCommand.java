@@ -8,8 +8,9 @@ import java.nio.file.Path;
 import java.util.*;
 
 public final class ArchiveCommand {
-    private static final String USAGE =
-            "archive <init|add|refresh|status|search|retrieve|tokens|context|show|label|export-labels|backup> "
+    private static final String USAGE = "archive "
+                                        + "<init|add|refresh|status|search|retrieve|tokens|context|diagnose|trial|"
+                                        + "show|label|export-labels|backup> "
             + "<database> [arguments] [--format json]";
     private ArchiveCommand() {}
 
@@ -110,6 +111,27 @@ public final class ArchiveCommand {
                                 yield packet.preview();
                             }
                         }
+                        case "trial", "diagnose" -> {
+                            String cases = option(args, "--cases"), output = option(args, "--out"),
+                                   config = option(args, "--tokenizer");
+                            String arm = Objects.requireNonNullElse(option(args, "--arm"), "java");
+                            boolean enabled = args.remove("--local-inference"), diverse = args.remove("--diverse"),
+                                    distinct = args.remove("--distinct-documents");
+                            boolean diagnostic = command.equals("diagnose");
+                            count(args, 0);
+                            if (cases == null || output == null || config == null
+                                    || !Set.of("java", "all", "inkling", "mistral", "qwen").contains(arm)
+                                    || (!arm.equals("java") && (!enabled || diagnostic)))
+                                throw new IllegalArgumentException(
+                                        "Supply --cases FILE --out NEW_FILE --tokenizer CONFIG. Model arms "
+                                        + "require trial --local-inference.");
+                            try (var encoder = TokenCounter.open(config, false)) {
+                                yield db.transaction(false,
+                                        ()
+                                                -> RerankTrial.run(db, Path.of(cases), Path.of(output), encoder,
+                                                        arm, diagnostic, diverse, distinct));
+                            }
+                        }
                         case "show" -> {
                             count(args, 1);
                             yield db.transaction(false, () -> discovery.show(args.getFirst()));
@@ -144,6 +166,11 @@ public final class ArchiveCommand {
             return report instanceof Importer.Publication p && p.coverage().equals("partial") ? 1 : 0;
         } catch (Exception e) {
             String error = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+            if ((command.equals("trial") || command.equals("diagnose"))
+                    && !(e instanceof IllegalArgumentException
+                            && (error.startsWith("Supply ") || error.equals("Choose a new trial report filename.")
+                                    || error.startsWith("Store private trial reports"))))
+                error = "Trial failed. Check the case file, archive, tokenizer and new private output path.";
             if (publication && json)
                 out.println(
                         Database.JSON.toJson(fields("published", false, "coverage", "unknown", "error", error)));

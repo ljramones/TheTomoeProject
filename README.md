@@ -146,6 +146,47 @@ The packet count covers the **complete exported UTF-8 Markdown** in one encoding
 
 **Repeat the invented benchmark.** After `mvn clean verify`, run `python3 scripts/evaluate-retrieval.py --tokenizer "$tok"`. The script creates a fresh invented archive under `workfiles/reports/`, labels a restricted copy, and measures the same eight questions at 2,000 and 8,000 tokens. It verifies quoted ranges and alternate citations against stored source text, reconstructs each packet and recounts the file. The hypothetical baseline sends distinct complete documents containing the preset required evidence under the same visibility and rendering rules. Percentages are reported only for evidence-complete questions with a positive baseline. Fresh archives generate fresh revision IDs, which can change the exact token length of their citations.
 
+### Compare evidence ordering locally
+
+`archive trial` is an opt-in experiment. It reads an existing archive and writes one new owner-only report under `workfiles/reports/`. Each question separates the literal retrieval query from the writing or scene task. The default Java arm runs offline. Everyday `search`, `retrieve` and `context` keep the CODEX-005 behaviour.
+
+From the repository root, try the invented suite first. The final command summarizes the paired results without printing passages, queries or citations.
+
+```sh
+tomoe() { java -jar target/tomoe.jar archive "$@"; }
+tok="workfiles/tokenizers/llama31.json"
+demo=$(python3 -B scripts/prepare-reranking.py)
+db="$demo/test.sqlite"
+cases="$demo/cases.json"
+tomoe diagnose "$db" --cases "$cases" --tokenizer "$tok" --out "$demo/trace.json"
+tomoe trial "$db" --cases "$cases" --tokenizer "$tok" --out "$demo/java.json"
+tomoe trial "$db" --cases "$cases" --tokenizer "$tok" --arm all --local-inference --out "$demo/four-arms.json"
+python3 scripts/summarize-reranking.py "$demo/four-arms.json"
+```
+
+For an individual generator, replace `--arm all` with `--arm inkling`, `--arm mistral` or `--arm qwen` and choose a fresh report name. These arms require an already running Ollama service on `127.0.0.1:11434`, the installed tag and its expected digest prefix. The harness uses ordinary loopback HTTP with redirects and proxies disabled. It checks the local installation and loaded digest, runs generators sequentially, and requests release after testing a model it loaded. There are no downloads, tools, retries or service startup.
+
+For your own archive, use `db=workfiles/archives/tomoe.sqlite` and a private JSON case file. The following is an invented author-only rubric. Replace each example citation with a revision reference from your archive. Each inner list gives acceptable alternative citations for **one** required piece of evidence. Set `sample` for partial judging or `unjudged` for an exploratory question. An empty required list on a judged question means it should abstain. Optional `wording` entries test how much expected wording is visible in the shortened model excerpts.
+
+```json
+[{
+  "family": "continuity",
+  "query": "winter ferry",
+  "task": "Find independent evidence for both dates of the crossing.",
+  "required": [["r-aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa:p2"], ["r-bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb:p7"]],
+  "misleading": [],
+  "repeat": true
+}]
+```
+
+All arms exclude trash, unavailable text and authorial-knowledge before generating candidates. A fixture or separately reviewed production view sets `production: true` and supplies a `disclosed` array of explicitly reviewed **whole revision IDs**. An empty array grants access to nothing. The real archive has no disclosure ledger. Use its evaluation packets only for local author review.
+
+**Read the comparison.** The diagnostic replays the full 005 order, then traces each anchor through grouping, the first twelve candidates, and packet admission. It also tests two independent changes. `--diverse` varies shortlist membership across project, branch, role and document while preserving relative lexical order. `--distinct-documents` varies packing on a supplied order by reserving space for different source documents. Apply a variant to every arm when making a paired comparison.
+
+A trial freezes up to twelve groups per question. All three models use JSON schema output, reasoning disabled, temperature zero, seed 17, an 8,192-token context and a 128-token response limit. Each generator sees the same opaque IDs, branch, role and bounded excerpts. Java retains the full source text, revision citations and mapping from IDs to passages. The model may only return a complete permutation. Invalid or unavailable responses use the Java order. All three budgets (512, 2,000 and 8,000) reuse the same ranking. The private report records the input fingerprint, full-group and excerpt coverage, native counters, inclusion of required and misleading sources, actual packet tokens, and candidate/citation references. Java resolves every final range back to the archived wording and exact-counts the UTF-8 serialization. Packet count excludes model instructions, model output and caller framing. A final packet can contain more of a cited range than the model saw.
+
+Summary rows use one original presentation per question. Valid-only rows exclude fallbacks and abstentions needing no model. Each paired win or loss compares the number of required items retained, then the number of misleading items admitted. Separate columns cover the unknowns, sampled anchors, no-answer cases, held-out variations, repeated/shuffled runs and receiving tokens on comparable complete answers. The design directions for lore, narrative and cinematic work are linked from the [architecture](ARCHITECTURE.md).
+
 ### What the archive preserves
 
 - A file occurrence belongs to one project and binder owner. Its labels follow reliable binder moves, retitling and edits. Identical copies in other projects have independent IDs. Ambiguous ownership produces a separate entry for review. An unowned or ambiguous entry cannot receive a new label. Available labels are `manuscript`, `worldbuilding`, `research`, `planning`, `exploration` and `authorial-knowledge`.
