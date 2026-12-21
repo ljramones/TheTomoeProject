@@ -1,0 +1,22 @@
+# The Tomoe Project — Working roadmap
+
+Personal project. One useful change at a time. Commit tested increments locally. Keep Scrivener read-only and private materials outside Git. Future numbers are a guide, not an implementation order to execute in one session.
+
+| Increment | Useful outcome |
+| --- | --- |
+| 001–005 completed locally | Inventory, compare, preserve, search and build small cited packets offline |
+| **005A now** | Trace evidence loss. Compare Java, Inkling 2 Mini, Mistral Small 3.2 and Qwen 2.5 14B on identical shortlists for research, continuity and anime planning |
+| 006 prepared | Test extraction independently. Build the first cited author-only character dossier. A reranking winner need not be the best extractor. Test Qwen3 embeddings separately. |
+| 007 | Resolve identities and relationships across eras, with reversible author decisions |
+| 008 | Trace setups, knowledge, revelations and payoffs through a selected reading order |
+| 009 | Check a new passage for continuity without letting it corroborate itself |
+| 010 | Offer scoped read-only Tomoe tools through MCP |
+| 011 | Establish an approved visual bible, including age and costume variants |
+| 012 | Adapt source beats into episode outlines and screenplay alternatives |
+| 013 | Track staging, shot direction, possessions, injuries and scene transitions |
+| 014 | Test pacing and reveals in storyboards and a timed animatic |
+| 015 | Prepare provider-neutral shot requests, controlled Higgsfield integration and generation accounting |
+| 016 | Produce a 60–90 second pilot sequence and measure usable footage and cost |
+| 017 | Verify continuity, edit and assess feasibility of a full 24-minute episode |
+
+Keep rediscovery available throughout. A forgotten research note, an unused idea or an unexplained connection should be easy to trace without declaring it canon. The science-fiction universe remains separate. Membership funding, episodic distribution and publishing are later creative decisions.

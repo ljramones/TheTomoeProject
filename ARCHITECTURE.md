@@ -1,10 +1,20 @@
 # The Tomoe Project — Architecture
 
-[Concept](CONCEPT.md) · [Codex 004 — Persistent literary archive](CODEX-004-persistent-literary-archive.md)
+[Concept](CONCEPT.md) · [Codex 004 — Persistent literary archive](CODEX-004-persistent-literary-archive.md) · [Roadmap](ROADMAP.md)
 
 Tomoe helps the author rediscover material scattered across novels and use it to write or direct the next scene. It should be as easy to find an idea that never reached a chapter as a line in the finished manuscript.
 
 Imagine a search for **winter ferry**. Three novels contain copies of the same research note. One copy adds a paragraph about a village cut off by ice. An outline proposes a rescue. A private author note explains why the ferry stopped running. The useful result is a short list of related sources with the differences intact. The author can decide whether the rescue belongs in a future book. This example is invented.
+
+## Three uses of the same evidence
+
+The author wants to rediscover notes, check new writing and direct an original anime. A single source can support all three through different views.
+
+- [Lore](LORE-MODEL.md) links evidence to proposed claims and author decisions. The writer can inspect alternative accounts and private plans.
+- [Narrative](NARRATIVE-MODEL.md) models who knows what and when. The editor compares an isolated draft with earlier evidence. A script planner preserves the timing of a reveal.
+- [Cinema](CINEMATIC-MODEL.md) tracks what may appear on screen, the physical state between shots and the cost of accepted footage. External generation uses a separately approved subset.
+
+Through 005 the archive, search, deterministic selection and token counting are implemented according to the local completion reports. The three views are design direction. Build them incrementally in the same application. Keep model adapters optional. A future MCP client can ask Tomoe's read-only tools for a restricted brief and separately invoke approved creative services. Archive lookup never triggers a generation charge.
 
 ## One local application
 
