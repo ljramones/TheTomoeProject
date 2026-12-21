@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en"><head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1"><title>The Empty Peg · Screening room</title>
+    <link rel="stylesheet" href="room.css">
+    <script defer src="screening.js"></script>
+    <script defer src="layout.js"></script>
+  <script defer src="player.js"></script></head>
+  <body>
+    <header><span class="mon">巴</span><span>The Tomoe Project</span><span class="mast">Production / Screening room</span>
+    </header>
+    <main>
+      <div class="heading">
+        <div>
+          <h1>The Empty Peg</h1>
+          <p>One crossing. Two episode endings.</p>
+        </div>
+        <nav aria-label="Screening">
+          <button id="playA">Play ending A</button>
+          <button id="playB">Play ending B</button>
+          <button id="compare">Compare</button>
+        </nav>
+      </div>
+      <section class="projection">
+        <div id="stage">
+          <div class="monitor">
+            <video id="picture" playsinline preload="auto">
+            </video>
+            <div id="card" hidden>
+            </div>
+            <div id="caption" hidden>
+            </div>
+            <svg id="guide" viewBox="0 0 640 360" preserveAspectRatio="xMidYMid meet" hidden aria-label="Projected eyeline and motion"><defs><marker id="arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0L6 3L0 6" fill="#ffd891"/></marker></defs><path id="eyeline" fill="none" stroke="#eff3cb" stroke-dasharray="4 5"/><path id="motion" fill="none" stroke="#ffd891" stroke-width="2" marker-end="url(#arrow)"/><circle id="focus" r="10" fill="none" stroke="#ffd891" stroke-width="2"/>
+            </svg>
+          </div>
+          <div id="peerBox" class="monitor" hidden>
+            <video id="peer" muted playsinline>
+            </video><span id="peerLabel"></span>
+          </div>
+        </div>
+        <div id="breakBox" hidden><b>Episode break</b> <button id="continue">Continue into episode two</button>
+        </div>
+        <div class="transport">
+          <button id="toggle" aria-label="Play or pause">Play</button>
+          <button id="prev" aria-label="Previous frame">◂</button>
+          <button id="next" aria-label="Next frame">▸</button><span id="tc" class="mono"></span>
+          <input type="range" id="seek" min="0" value="0" aria-label="Screening frame"><span id="total" class="mono"></span>
+        </div>
+      </section>
+      <div class="under"><span id="now"></span>
+        <label>
+        <input id="seamless" type="checkbox"> Seamless review</label>
+        <label>
+        <input id="cc" type="checkbox" checked> Captions</label>
+        <label>
+        <input id="mute" type="checkbox"> Mute</label>
+        <label id="peerChoice" hidden>Alongside <select id="other">
+          <option>A</option>
+          <option>B</option>
+        <option>B-short</option></select></label>
+        <button id="switch" hidden>Switch at this beat</button>
+      </div>
+      <nav class="tabs" aria-label="Work area">
+        <button data-tab="board" aria-selected="true">Storyboard</button>
+        <button data-tab="clock">Episode clock</button>
+        <button data-tab="edit">Edit room</button>
+        <button data-tab="review">Continuity &amp; sound</button>
+      </nav>
+      <section id="board" class="tab">
+        <div class="sub">
+          <h2>Storyboard</h2>
+          <label>Panel size <input type="range" id="zoom" min="115" max="265" value="165"></label>
+          <label>
+          <input type="checkbox" id="overlay"> Motion &amp; eyeline</label>
+          <a href="storyboard.pdf">Printable board ↗</a>
+          <button id="print">Print current cut</button>
+        </div>
+        <div id="strip">
+        </div>
+        <div id="notes">
+        </div>
+      </section>
+      <section id="clock" class="tab" hidden>
+        <div class="sub">
+          <h2>Episode assembly</h2>
+          <select id="episode" aria-label="Episode">
+            <option value="1">Episode one</option>
+          <option value="2">Episode two</option></select>
+          <button id="assemblyPlay">Play assembly</button>
+          <label>
+          <input type="checkbox" id="skip"> Skip unallocated</label>
+        </div>
+        <p id="assemblySummary">
+        </p>
+        <div id="ruler">
+        </div>
+        <input type="range" id="assemblySeek" min="0" aria-label="Episode frame">
+        <p id="clockNow">
+        </p>
+        <p>Outlined material uses timed cards. A range uses its lower bound for this planning pass. Unscheduled reveals stay outside the clock.</p>
+      </section>
+      <section id="edit" class="tab" hidden>
+        <div class="sub">
+          <h2>Departure timing</h2>
+          <button id="silence">Open B at oar silence</button>
+          <button id="trim">Preview two-second hold</button>
+          <button id="saveShort">Save B-short</button>
+          <button id="reopen">Reopen saved revision</button>
+          <button id="restore">Restore B</button>
+        </div>
+        <p id="timing">
+        </p>
+        <div class="fields">
+          <label>Testimony <select id="testimony">
+            <option value="original">Source placement</option>
+            <option value="one">Before the episode break</option>
+            <option value="two">After the episode break</option>
+          <option value="after-dawn">After dawn questioning</option></select></label>
+          <label>
+          <input type="checkbox" id="omit"> Remove dusk setup</label>
+          <label>Panel <select id="panelEdit"></select></label>
+          <label>Change in frames <input id="extra" type="number" value="0" min="-120" max="120"></label>
+          <button id="apply">Apply edit</button>
+          <button id="save">Save revision</button>
+          <button id="download">Download edit</button>
+        </div>
+        <p id="saved" role="status">
+        </p>
+      </section>
+      <section id="review" class="tab" hidden>
+        <div class="sub">
+          <h2>Continuity desk</h2>
+          <label>Crossing source frame <input id="source" type="number" value="288" min="0"></label>
+          <button id="jump">Jump to source</button>
+          <button id="looks">Compare looks at clue</button>
+          <button id="eyes">Compare witness and camera</button>
+        </div>
+        <div id="studies" hidden><audio id="studySound" src="media/study-sound.m4a" preload="none"></audio>
+          <figure>
+            <video muted playsinline id="studyLeft">
+            </video><figcaption>Painted Film · shore camera</figcaption>
+          </figure>
+          <figure>
+            <video muted playsinline id="studyRight">
+            </video><figcaption id="studyLabel"></figcaption>
+          </figure>
+          <input type="range" id="studySeek" min="0" aria-label="Synchronized study frame">
+          <button id="studyPlay">Play study</button>
+        </div>
+        <p id="control">
+        </p>
+        <label>Diagnostic setup <select id="fault"></select></label>
+        <div id="issues">
+        </div><img id="diagnostic" hidden alt="Private diagnostic frame at first exposure">
+        <div class="sub">
+          <h2>Sound desk</h2>
+        </div>
+        <div id="tracks">
+        </div>
+        <p id="voice">
+        </p>
+        <p id="recommend" hidden>Painted Film retains the stronger red clue. Does the longer silence in B earn its two extra seconds?</p>
+      </section>
+      <div id="printBoard">
+      </div>
+</main></body></html>
