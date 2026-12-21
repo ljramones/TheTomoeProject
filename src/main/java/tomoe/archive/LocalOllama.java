@@ -45,7 +45,7 @@ final class LocalOllama implements AutoCloseable {
                          .version(HttpClient.Version.HTTP_1_1)
                          .build();
     }
-    private JsonObject call(String endpoint, Object payload) throws Exception {
+    JsonObject call(String endpoint, Object payload) throws Exception {
         var b = HttpRequest.newBuilder(base.resolve("/api/" + endpoint)).timeout(timeout);
         if (payload != null)
             b.header("Content-Type", "application/json")
@@ -73,7 +73,7 @@ final class LocalOllama implements AutoCloseable {
         }
         throw new IOException("tag unavailable");
     }
-    private boolean resident(Model m, String digest) throws Exception {
+    boolean resident(Model m, String digest) throws Exception {
         for (var e : call("ps", null).getAsJsonArray("models")) {
             var info = e.getAsJsonObject();
             if (m.tag.equals(string(info, "name")) && digest.equals(string(info, "digest"))) return true;

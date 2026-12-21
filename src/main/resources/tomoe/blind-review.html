@@ -1,0 +1,77 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>Blind author review</title>
+<style>
+body {font:17px system-ui; max-width:54em; margin:2em auto; padding:0 1em}
+pre {white-space:pre-wrap; overflow-wrap:anywhere}
+textarea {width:95%; min-height:5em}
+section, article {border-top:1px solid; padding:1em 0}
+label {display:block; margin:.5em 0}
+button {margin:.6em 0}
+</style>
+<h1>Blind author review</h1>
+<p>Read each focal passage and write one expected fact per line. Include its source, speaker, uncertainty and timing where relevant. Write “none” if appropriate. Lock your expectations to reveal the anonymous proposal sets for that passage.</p>
+<p>Judge each set independently. An empty set can mean abstention or that validation left no proposals. Download your judgments into your private reports directory before closing this page.</p>
+<main></main>
+<button id="save">Save private judgments</button>
+<script>
+const pages = /*PRIVATE_WINDOWS*/;
+const answers = [];
+function element(parent, tag, text = '') {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  parent.append(node);
+  return node;
+}
+function field(parent, caption, tag, record, key) {
+  const label = element(parent, 'label', caption);
+  const node = element(label, tag);
+  node.oninput = () => record[key] = node.value;
+  return node;
+}
+for (const page of pages) {
+  const answer = {window: page.window, sets: []};
+  answers.push(answer);
+  const section = element(document.querySelector('main'), 'section');
+  element(section, 'h2', 'Window ' + page.window);
+  for (const block of page.source) {
+    element(section, 'pre', block.id + (block.focal ? ' · focal\n' : ' · context\n') + block.text);
+  }
+  const expected = field(section, 'Expected facts and evidence', 'textarea', answer, 'expected');
+  const reveal = element(section, 'button', 'Lock expectations and open sets');
+  reveal.onclick = () => {
+    if (!expected.value.trim()) { expected.focus(); return; }
+    expected.disabled = true;
+    reveal.disabled = true;
+    page.sets.forEach((facts, index) => {
+      const set = {set: index + 1, judgments: []};
+      answer.sets.push(set);
+      const group = element(section, 'article');
+      element(group, 'h3', 'Set ' + set.set);
+      if (!facts.length) element(group, 'p', 'No proposals.');
+      facts.forEach((fact, index) => {
+        const judgment = {proposal: index + 1};
+        set.judgments.push(judgment);
+        element(group, 'pre', JSON.stringify(fact, null, 2));
+        const select = field(group, 'Assessment', 'select', judgment, 'assessment');
+        for (const value of ['', 'Correct as written', 'Correct after edit', 'Wrong', 'Uncertain']) {
+          element(select, 'option', value || 'Choose…').value = value;
+        }
+        field(group, 'Correction or reason, if needed', 'textarea', judgment, 'note');
+      });
+      field(group, 'Missed facts from your locked list (one per line)', 'textarea', set, 'missed');
+      const time = field(group, 'Hands-on seconds spent reviewing this set', 'input', set, 'seconds');
+      time.type = 'number';
+      time.min = '0';
+    });
+  };
+}
+document.querySelector('#save').onclick = () => {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(answers, null, 2)], {type:'application/json'}));
+  link.download = 'blind-author-judgments.json';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+};
+</script>

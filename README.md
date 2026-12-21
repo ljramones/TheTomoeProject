@@ -258,3 +258,7 @@ Files with no matching item appear under **Unassociated data files**. Files matc
 The reader targets Scrivener 3's 2.x binder XML and UUID data directories. It skips symbolic links, including links in the supplied path, and rejects DTDs. Use a filesystem with Java secure directory stream support, such as a local Mac volume. Scan a closed copy for consistent results. Format labels come from filenames. The inventory probe checks access only and does not validate, extract or convert document contents.
 
 [Concept](CONCEPT.md) · [Architecture](ARCHITECTURE.md) · [CODEX-001](CODEX-001-scrivener-inventory.md) · [CODEX-002](CODEX-002-extraction-and-deduplication.md) · [CODEX-004](CODEX-004-persistent-literary-archive.md)
+
+## Local lore extraction
+
+CODEX-006 adds author-only, evidence-backed proposals and offline dossiers on a restored archive. The guide includes the invented demo, bounded two-project pilot, blind author review, exact packet comparison and backup commands. [Local lore extraction](LORE-EXTRACTION.md)

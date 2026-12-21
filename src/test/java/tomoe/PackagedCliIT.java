@@ -37,6 +37,16 @@ class PackagedCliIT {
         }
     }
 
+    @Test
+    void loreCliDeniesLiveArchiveAndRequiresPrivateReports() throws Exception {
+        for(String db : List.of("workfiles/archives/tomoe.sqlite", temp.resolve("outside.sqlite").toString())){
+            var outcome=run("lore","preview",db);
+            assertEquals(2,outcome.exit());
+            assertEquals("",outcome.out());
+            assertFalse(outcome.err().contains(db));
+        }
+    }
+
     private Map<String, Entry> snapshot(Path project) throws Exception {
         var result = new TreeMap<String, Entry>();
         try (var walk = Files.walk(project)) {
