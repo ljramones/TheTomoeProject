@@ -337,3 +337,7 @@ open "$desk/selected/index.html"
 ```
 
 The rule limits, optional local decisions, registered ferry example and private assessment procedure are documented in [Literary continuity](CONTINUITY.md).
+
+## Request a comparative editorial reading
+
+The offline `editorial export` command writes complete, source-bound Markdown requests. `editorial import` checks a returned answer against its original request. `editorial render` places cited suggestions next to the unchanged Java reading. The author report opens as a local HTML file. [Commands, comparison results and evidence limits](EDITORIAL-COMPARISON.md)

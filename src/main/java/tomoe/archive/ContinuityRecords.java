@@ -95,7 +95,7 @@ final class ContinuityRecords {
             if (links.isEmpty())
                 continue;
             r.eligible(ID);
-            r.compared(ID);
+            r.compared(ID, true);
             r.add(ID, "identity " + a + b, "Check this", "Check the two identities", s, evidence,
                     "A reviewed link joins these occurrences. The draft calls them different people.",
                     "Does the sentence refer to these people or to namesakes?",
@@ -146,7 +146,7 @@ final class ContinuityRecords {
             if (ev.isEmpty())
                 continue;
             r.eligible(PROP);
-            r.compared(PROP);
+            r.compared(PROP, true);
             if (!g.same(wearer, holders.getFirst())) {
                 // Replace a lexical locator for this use with the stronger reviewed comparison.
                 int before = r.cards.size();
@@ -196,7 +196,7 @@ final class ContinuityRecords {
             if (ev.isEmpty())
                 continue;
             r.eligible(KNOW);
-            r.compared(KNOW);
+            r.compared(KNOW, true);
             if (saw && rows.stream().noneMatch(x -> need(x, "basis").equals("observed")))
                 r.add(KNOW, "firsthand " + need(q, "thread"), "Check this", "Check the firsthand account", s, ev,
                         "The reviewed record supports hearing an account. A personal sighting is not established "
@@ -257,7 +257,7 @@ final class ContinuityRecords {
                         continue;
                     r.detected(REVEAL);
                     r.eligible(REVEAL);
-                    r.compared(REVEAL);
+                    r.compared(REVEAL, true);
                     r.add(REVEAL, "boundary " + prop, "Check this", "Check the timing of this reveal", s,
                             List.of(e),
                             "This wording matches a registered confirmation. The selected telling reserves it "
@@ -282,7 +282,7 @@ final class ContinuityRecords {
         r.at(clauses.getFirst());
         r.detected(REVEAL);
         r.eligible(REVEAL);
-        r.compared(REVEAL);
+        r.compared(REVEAL, true);
         for (var entry : proposal.effects.entrySet()) {
             var fx = entry.getValue();
             if (baseline.effects.containsKey(entry.getKey()) || !fx.kind().equals("required")

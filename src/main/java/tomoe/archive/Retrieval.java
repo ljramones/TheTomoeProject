@@ -152,6 +152,10 @@ final class Retrieval {
                         + "current_file f JOIN payload p ON p.id=f.payload" + where
                         + " AND f.status='extracted' ORDER BY f.alias,f.path",
                 args.toArray());
+        return rankRows(query, docs, new Discovery(db).coverageCounts(filters.project()));
+    }
+
+    static Ranked rankRows(Query query, List<Map<String,Object>> docs, Map<String,Object> coverage) {
         var groups = new LinkedHashMap<String, Group>();
         for (var r : docs) {
             var source = new Source(str(r, "alias"), str(r, "occurrence"), str(r, "revision"), str(r, "title"),
@@ -193,7 +197,7 @@ final class Retrieval {
         }
         var ranked = new ArrayList<>(groups.values());
         ranked.sort((a, b) -> better(a.best, b.best));
-        return new Ranked(query, ranked, docs.size(), new Discovery(db).coverageCounts(filters.project()));
+        return new Ranked(query, ranked, docs.size(), coverage);
     }
 
     private static int better(Candidate a, Candidate b) {

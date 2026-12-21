@@ -205,14 +205,14 @@ final class ContinuityProse {
                     r.detected(PROP);
                     r.eligible(PROP);
                     if (handoff != null && handoff.object.equals(next.object))
-                        r.compared(PROP);
+                        r.compared(PROP, handoff.quote == selected);
                     handoff = next;
                 } else if (use.matches()) {
                     r.detected(PROP);
                     String object = norm(use.group(2)), actor = use.group(1);
                     if (handoff != null && handoff.object.equals(object)) {
                         r.eligible(PROP);
-                        r.compared(PROP);
+                        r.compared(PROP, handoff.quote == selected);
                         if (!actor.equals(handoff.recipient)) {
                             var evidence = new ArrayList<Quote>();
                             evidence.add(handoff.quote);
@@ -300,7 +300,7 @@ final class ContinuityProse {
                 matches.add(t.quote);
         if (!matches.isEmpty()) {
             r.eligible(PROP);
-            r.compared(PROP);
+            r.compared(PROP, true);
             r.add(PROP, object, "Check this", "Check which " + object + " appears here", s, matches,
                     "An independent passage describes the same object wording and giver. Its position in story "
                             + "time is unknown.",

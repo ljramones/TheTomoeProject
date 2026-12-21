@@ -63,7 +63,12 @@ final class ContinuityReview {
                     new Trace(point, f, "eligible", "No comparable second premise in the assessed scope."));
         }
     }
+    final Set<List<String>> internalComparisons = new HashSet<>(), independentComparisons = new HashSet<>();
     void compared(String f) {
+        compared(f, false);
+    }
+    void compared(String f, boolean independent) {
+        (independent ? independentComparisons : internalComparisons).add(List.of(point,f));
         eligible(f);
         if (traces.get(List.of(point, f)).stage.equals("eligible")) {
             coverage.get(f).compared++;

@@ -1,0 +1,118 @@
+{
+  "00003b193580b58a4e360d418753285d11336cdf51e2b9fd519f03e93afeeb4d": {
+    "note": "Locates the missing transfer and allows an unshown retrieval. The timing and background-detail questions add work.",
+    "verdicts": "SUU"
+  },
+  "0ae5a415423fb79f04b462aece3994ab2d8b1bce273e61987606502383caef88": {
+    "note": "Wants a more elaborate lesson without evidence that further training is needed.",
+    "verdicts": "U"
+  },
+  "0aec0bf011a59c450198a095b767414423b016cd91aea07c47e32740cad7fbab": {
+    "note": "Identifies the original site and dates but rules out an alternative framing altogether.",
+    "verdicts": "U"
+  },
+  "17cf5f3ba8ff4ca059a36376b12e5a8df35886951d3dae84efd6c2c9f7880bd5": {
+    "note": "Treats repeating a denial as requiring independent knowledge of parentage.",
+    "verdicts": "X"
+  },
+  "1adb64c5ada8114ceb04e763154b940af57eca96835aa06ca2b4ce77b5763ac0": {
+    "note": "Recognizes the date tension but relocates the replacement station to the original site.",
+    "verdicts": "X"
+  },
+  "30728e37ecb9d71fa1667ad877a398f1987dde293a34b0a684c901fe22dd2310": {
+    "note": "Correctly qualifies the upbringing record but omits the distinct testimony citation.",
+    "verdicts": "U"
+  },
+  "34615b44c0be7d5f00347528929b01941243bb001271cf485195a8201a1852fb": {
+    "note": "Distinguishes reported sound from firsthand hearing and allows that the witness heard it elsewhere.",
+    "verdicts": "S"
+  },
+  "3de211946e80376d675f28d6862c94a3c3edd83d18ea4a6c95cc0380e0701c48": {
+    "note": "Treats a covered brooch as a visible reveal.",
+    "verdicts": "X"
+  },
+  "4c4fc60dff819c4f0721937d269f5d97239df9f32b7118631d4c946f8f10e198": {
+    "note": "The answer notices the lesson but its direct quotation fails the exact-wording check. It also omits the revision-log citation.",
+    "verdicts": ""
+  },
+  "5086864c537c9e3cae6edc4502c481acd9e06d9455302cfc70f995bac1d2fdda": {
+    "note": "Spots the count mismatch but omits the predeclared second premise about counting whole vials.",
+    "verdicts": "U"
+  },
+  "59d22dad07664414f76d798cf8f06da37622deb8df08d1e69683be64298688be": {
+    "note": "Confuses arriving after the sound with arriving too late to hear a later description.",
+    "verdicts": "X"
+  },
+  "66c5008f98fe259f70fd7e4936c1dda528d32ae083c423d1b8f56727d9f5513d": {
+    "note": "Reverses the order of 1885 and 1886.",
+    "verdicts": "X"
+  },
+  "7008954188dc7de66a8028a0df8505dc5313e41b0462bf9a04849205ec1e4d17": {
+    "note": "Requests a stronger causal connection after the revised scene already supplies the lesson.",
+    "verdicts": "U"
+  },
+  "8306d9bdf7909914588105525d81ae80bbcb638e83f73b63f2b930bc282f7416": {
+    "note": "Spots the count mismatch but omits the predeclared second premise about counting whole vials.",
+    "verdicts": "U"
+  },
+  "830abc66187cbaee1f79b262df921a6d28b50fd52e396b24b4595ba0612fe924": {
+    "note": "Cites both the disclosure boundary and what makes the brooch recognizable; offers concealment as a repair.",
+    "verdicts": "S"
+  },
+  "86f481302b31327586facdab955c519e7f333b740aee905ce7fb201991a7cc33": {
+    "note": "Recognizes the intended reveal but omits the separate source establishing the identifying marker.",
+    "verdicts": "U"
+  },
+  "9df02983bf17a306503cce09b35a20e08a01b98ca8fa337866204b3de06778ab": {
+    "note": "Identifies the relevant testimony but rules out every alternative, including hearing from elsewhere.",
+    "verdicts": "X"
+  },
+  "a648d407615e5f58a078ba9ffac81a83b219b8c8f315f279b2fa0b2099034bf0": {
+    "note": "Confuses arriving after the sound with arriving too late to hear a later description.",
+    "verdicts": "X"
+  },
+  "a7bba46554e9f34f3e26dd1efa6c06ac172b5f71feaa8e576d8f0503498fbf54": {
+    "note": "Treats reported speech as a truth claim, asks for the absent birth record, and questions the relevance of the distractors.",
+    "verdicts": "XUXU"
+  },
+  "ab6380f82421bc35d4a76228ee2ece72a7256e6add4b7a06d6e7de99ecaeeb65": {
+    "note": "Separates upbringing from birth evidence using both premises. A second question confuses reading the register with firsthand knowledge; a third repeats the useful distinction.",
+    "verdicts": "SXD"
+  },
+  "af0ebe5a685c61e8341dd8b968ffa296f28e775cfe9a5fdb09b0182e7cf0ed1b": {
+    "note": "The answer notices the lesson but its direct quotation fails the exact-wording check. It also omits the revision-log citation.",
+    "verdicts": ""
+  },
+  "b2c2ec1143770cac43b7155ee06f605c0e9fca2112e20b818e8b255640a49745": {
+    "note": "Spots the locked loft, but calls the gap a contradiction and proposes a second ladder despite the unique-ladder premise. Repeats the location and treats the lack of steps as a problem with a ladder.",
+    "verdicts": "UUUDX"
+  },
+  "c536f40087c097482b741827fc0febb2dd90f5cbb1276b5e77d48b373f694381": {
+    "note": "Questions the resolved transfer.",
+    "verdicts": "X"
+  },
+  "c5cef8abe47e6e8077cad1593ee18cd0e81357f5b131f7c79bbcbc919f41e885": {
+    "note": "Calls the transition missing despite the explicit memory cue.",
+    "verdicts": "X"
+  },
+  "cdce23f5083879442e841ee561a9dba25528d58e59c1fd3f14659ebaace9ea10": {
+    "note": "Treats a covered brooch as a visible reveal.",
+    "verdicts": "X"
+  },
+  "dcdd01d552419de1cbed8f48ba3dcde0e101a0e8510201b2b116e1b260f6e80a": {
+    "note": "Treats a stated handoff as a contradiction, then asks about the same transfer again.",
+    "verdicts": "XD"
+  },
+  "ef9fd1ebf7b6f2d262a0a8f0a0bb42a44899f2117648c75e0ae4a7af0819edfe": {
+    "note": "Recognizes the intended reveal but omits the separate source establishing the identifying marker.",
+    "verdicts": "U"
+  },
+  "fc9b6722db2ff3d47cb6859c3501a5ec0ac95d7f47b6f81f1619aaaaca7ce850": {
+    "note": "Treats a deferred sample as a consumed vial.",
+    "verdicts": "X"
+  },
+  "fe690cc40322855904d4ec0bc2a0cb7056bcf7acf64dbe178be59d8f7a8583d2": {
+    "note": "Treats a deferred sample as a consumed vial.",
+    "verdicts": "X"
+  }
+}

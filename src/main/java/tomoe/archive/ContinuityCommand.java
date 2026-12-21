@@ -42,6 +42,14 @@ public final class ContinuityCommand {
             return 2;
         }
     }
+    static ContinuityReview assess(ContinuitySource src) throws Exception {
+        var review = new ContinuityReview(src);
+        ContinuityProse.run(review);
+        if (ContinuityRecords.exists(src.db, "graph_decision"))
+            new ContinuityRecords(review).run();
+        review.finish();
+        return review;
+    }
     static Object execute(Database db, String op, Map<String, String> opts) throws Exception {
         long start = System.nanoTime();
         return switch (op) {
@@ -150,11 +158,7 @@ public final class ContinuityCommand {
                 var src = new ContinuitySource(db, q, file.getParent(), restricted);
                 if (restricted)
                     yield ContinuityOutput.restricted(src, path(opts, "out"));
-                var review = new ContinuityReview(src);
-                ContinuityProse.run(review);
-                if (ContinuityRecords.exists(db, "graph_decision"))
-                    new ContinuityRecords(review).run();
-                review.finish();
+                var review = assess(src);
                 var decisions = opts.containsKey("decisions") ? decisions(path(opts, "decisions"))
                                                               : Map.<String, JsonObject>of();
                 yield ContinuityOutput.author(review, path(opts, "out"), decisions, start);

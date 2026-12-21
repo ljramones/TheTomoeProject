@@ -58,25 +58,31 @@ final class LocalOllama implements AutoCloseable {
     }
     record Installation(String version, String digest, boolean resident) {}
     Installation verify(Model model) throws Exception {
+        return verify(model.tag,model.prefix);
+    }
+    Installation verify(String tag,String prefix) throws Exception {
         String version = call("version", null).get("version").getAsString();
         for (var entry : call("tags", null).getAsJsonArray("models")) {
             var item = entry.getAsJsonObject();
-            if (!model.tag.equals(string(item, "name"))) continue;
+            if (!tag.equals(string(item, "name"))) continue;
             String digest = string(item, "digest");
-            if (!digest.matches("[0-9a-f]{64}") || !digest.startsWith(model.prefix))
+            if (!digest.matches("[0-9a-f]{64}") || !digest.startsWith(prefix))
                 throw new IOException("digest drift");
-            var show = call("show", fields("model", model.tag));
+            var show = call("show", fields("model", tag));
             if (show.has("remote_model") || show.has("remote_host") || item.has("remote_model")
                     || item.has("remote_host"))
                 throw new IOException("remote model");
-            return new Installation(version, digest, resident(model, digest));
+            return new Installation(version, digest, resident(tag, digest));
         }
         throw new IOException("tag unavailable");
     }
     boolean resident(Model m, String digest) throws Exception {
+        return resident(m.tag,digest);
+    }
+    boolean resident(String tag,String digest) throws Exception {
         for (var e : call("ps", null).getAsJsonArray("models")) {
             var info = e.getAsJsonObject();
-            if (m.tag.equals(string(info, "name")) && digest.equals(string(info, "digest"))) return true;
+            if (tag.equals(string(info, "name")) && digest.equals(string(info, "digest"))) return true;
         }
         return false;
     }
