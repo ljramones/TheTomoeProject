@@ -10,8 +10,15 @@ final class NarrativeBook {
     final Database db;
     final SortedMap<String, JsonObject> records = new TreeMap<>();
     private EntityGraph author;
+    final ContinuitySource overlay;
     NarrativeBook(Database db) throws Exception {
+        this(db, null);
+    }
+    NarrativeBook(Database db, ContinuitySource overlay) throws Exception {
         this.db = db;
+        this.overlay = overlay;
+        if (overlay != null && !ContinuityRecords.exists(db, "narrative_change"))
+            return;
         for (var row : db.rows("select n.body from narrative_change n join (select handle,max(batch) batch from "
                      + "narrative_change group by handle) head using(handle,batch) where n.body is not null")) {
             var r = JSON.fromJson(str(row, "body"), JsonObject.class);
@@ -20,8 +27,21 @@ final class NarrativeBook {
     }
     EntityGraph graph() throws Exception {
         if (author == null)
-            author = new EntityGraph(db, new JsonObject());
+            author = new EntityGraph(db, new JsonObject(), false, this::allowFact, this::allowDecision);
         return author;
+    }
+    boolean allowFact(LoreFacts.Window w, LoreFacts.Fact f) {
+        if (overlay == null)
+            return true;
+        return f.evidence().stream().allMatch(p
+                -> w.blocks().stream().anyMatch(b
+                        -> b.id().equals(p.id())
+                                && overlay.eligible(w.rev() + ":p" + b.n(), p.offset(), p.quote())));
+    }
+    boolean allowDecision(EntityGraph.Decision d) {
+        return overlay == null
+                || overlay.eligibleRef(d.ref())
+                && strings(d.detail(), "requires").stream().allMatch(overlay::eligibleRef);
     }
     static void init(Database db) throws Exception {
         GraphStore.init(db);
@@ -281,6 +301,12 @@ final class NarrativeBook {
         }
     }
     boolean current(JsonObject b) throws Exception {
+        for (var s : objects(b, "spans"))
+            if (overlay != null && !overlay.eligible(need(s, "ref"), integer(s, "offset"), need(s, "quote")))
+                return false;
+        return currentWithoutOverlay(b);
+    }
+    boolean currentWithoutOverlay(JsonObject b) throws Exception {
         for (var s : objects(b, "spans"))
             if (!visible(db, need(s, "ref"), null))
                 return false;

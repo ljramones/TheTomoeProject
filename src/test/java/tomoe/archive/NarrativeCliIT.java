@@ -45,6 +45,19 @@ class NarrativeCliIT {
                 assertTrue(restricted.contains("Keep the face obscured"));
                 assertFalse(restricted.contains("Vale") || restricted.contains("cobalt-sparrow-private"));
             }
+            var editorial = new ProcessBuilder("python3", "-B",
+                    Path.of("scripts/continuity-ferry.py").toAbsolutePath().toString(), demo.toString())
+                                    .directory(temp.toFile())
+                                    .redirectErrorStream(true)
+                                    .redirectOutput(log.toFile());
+            editorial.environment().put("TOMOE_JAR", Path.of("target/tomoe.jar").toAbsolutePath().toString());
+            var trial = editorial.start();
+            try {
+                assertTrue(trial.waitFor(90, TimeUnit.SECONDS));
+                assertEquals(0, trial.exitValue(), Files.readString(log));
+            } finally {
+                trial.destroyForcibly();
+            }
         } finally {
             process.destroyForcibly();
         }

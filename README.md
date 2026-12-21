@@ -304,3 +304,36 @@ open "$demo/desk/literary.md"
 ```
 
 The command uses the previously registered ferry evidence, chronology and approved screen instruction. It makes zero inference calls. For the private pilot, reproducible commands, results and recommendations, see [Specialized extraction](FOCUSED-EXTRACTION.md).
+
+## Check a draft for literary continuity
+
+Run the invented prose example from the repository root. It opens with the passage in context and shows the two questions the text supports. The revised reading includes an intervening return and a resupply.
+
+```sh
+mvn -o -q -DskipTests package
+demo=$(python3 -B scripts/continuity-demo.py)
+open "$demo/reading/index.html"
+open "$demo/revised/index.html"
+```
+
+For your own UTF-8 or Markdown file, set `db` to an archive, `project` to its registered alias and `draft` to the file. The checker opens the database read-only. Each HTML file contains its own styling and cited excerpts.
+
+```sh
+mkdir -p workfiles/reports
+desk=$(mktemp -d "$PWD/workfiles/reports/continuity-XXXXXX")
+java -jar target/tomoe.jar continuity start "$db" --project "$project" --draft "$draft" --out "$desk/request.json"
+java -jar target/tomoe.jar continuity check "$db" --request "$desk/request.json" --out "$desk/reading"
+open "$desk/reading/index.html"
+```
+
+To review an archived chapter or binder item, list the choices and use its number or handle in a starter request. The catalog contains private titles.
+
+```sh
+java -jar target/tomoe.jar continuity chapters "$db" --project "$project" --out "$desk/choices.json"
+open "$desk/choices.json"
+java -jar target/tomoe.jar continuity start "$db" --project "$project" --chapter 1 --out "$desk/selected.json"
+java -jar target/tomoe.jar continuity check "$db" --request "$desk/selected.json" --out "$desk/selected"
+open "$desk/selected/index.html"
+```
+
+The rule limits, optional local decisions, registered ferry example and private assessment procedure are documented in [Literary continuity](CONTINUITY.md).

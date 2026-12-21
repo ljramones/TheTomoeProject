@@ -66,7 +66,7 @@ final class NarrativeView {
         for (var e : list(book.get(need(telling, "policy"), "telling"), "characterLinks")) links.add(e.getAsInt());
         return new EntityGraph(book.db, JSON.toJsonTree(fields("scope", revisions)).getAsJsonObject(), false,
                 (w, f)
-                        -> f.evidence().stream().allMatch(proof -> {
+                        -> book.allowFact(w, f) && f.evidence().stream().allMatch(proof -> {
                     var block =
                             w.blocks().stream().filter(b -> b.id().equals(proof.id())).findFirst().orElseThrow();
                     String ref = w.rev() + ":p" + block.n();
@@ -76,7 +76,7 @@ final class NarrativeView {
                                             <= integer(s, "offset") + need(s, "quote").length());
                 }),
                 d
-                -> refs.contains(d.ref())
+                -> book.allowDecision(d) && refs.contains(d.ref())
                         && (!Set.of("link", "reanchor").contains(d.action()) || links.contains(d.id()))
                         && (!d.detail().has("requires") || refs.containsAll(strings(d.detail(), "requires"))));
     }
