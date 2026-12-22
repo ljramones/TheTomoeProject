@@ -14,6 +14,8 @@ python3 -B scripts/production-demo.py open
 | B | 86 s | [1080, 1248) | 0:52 | 9:23 | 0 |
 | B-short | 84 s | [1080, 1200) | 0:50 | 9:25 | 0 |
 
+The three-second qualification companion opens an unmarked A-03 viewing and tests both joins against this existing rehearsal. [Ferry motion review](FERRY-MOTION.md)
+
 ## Screen a take
 
 Use Space to play or pause and the arrow keys to step. **Seek red fold** opens frame 768, 72 frames into A-03. The fold first reads at frame 719, shot-local frame 23. **Seek finding** locates the first of four frames with face exposure or the twelve-frame return to an earlier pose. **Loop retained joins** includes the handles. Painted Film and Dark Seinen use the same 014 poses, time range and soundtrack. Check every sensitive frame, visible reflections, occlusion, travel, eyeline, cloak, contacts, sound and final pose. Recognition by a human viewer remains unmeasured.

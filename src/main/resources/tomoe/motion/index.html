@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file:; img-src 'self' file:; media-src 'self' file:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+    <title>Ferry motion review</title>
+    <link rel="stylesheet" href="desk.css">
+    <script defer src="data.js"></script>
+    <script defer src="desk.js"></script>
+  </head>
+  <body>
+    <header>
+      <strong>The Tomoe Project</strong>
+      <span>Offline rehearsal · existing invented footage</span>
+    </header>
+    <main>
+      <div class="title">
+        <div>
+          <p>The Empty Peg / Cut A / A-03</p>
+          <h1>Ferry motion review</h1>
+        </div>
+        <span class="time">24 fps · 3 seconds</span>
+      </div>
+      <nav aria-label="Review workspace">
+        <button data-tab="watch">Watch</button>
+        <button data-tab="compare">Compare</button>
+        <button data-tab="inspect">Inspect</button>
+        <button data-tab="findings">Evidence</button>
+        <button data-tab="decide">Review notes</button>
+      </nav>
+      <section id="screen">
+        <div class="heading">
+          <h2 id="screenTitle">First viewing</h2>
+          <label>
+            Playback
+            <select id="loop">
+              <option value="handles">With both joins</option>
+              <option value="clean">Three-second loop</option>
+            </select>
+          </label>
+        </div>
+        <div id="monitors">
+          <figure id="master">
+            <div class="viewport">
+              <video playsinline preload="auto" id="movie"></video>
+              <img id="exact" alt="Indexed Cut A picture">
+              <div id="guides" hidden></div>
+              <span id="caption" hidden></span>
+            </div>
+            <figcaption>
+              <b id="origin">Original Cut A · shore camera</b>
+              <span id="clock"></span>
+            </figcaption>
+          </figure>
+          <figure id="comparison" hidden>
+            <div class="viewport">
+              <img id="boardFrame" alt="Source board at matching frame">
+              <div class="empty" id="empty">No provider take</div>
+            </div>
+            <figcaption>
+              <b id="compareOrigin"></b>
+              <span id="compareClock"></span>
+            </figcaption>
+          </figure>
+          <figure id="third" hidden>
+            <div class="viewport">
+              <img id="thirdImage" alt="Synchronized comparison frame">
+              <span class="empty" id="thirdEmpty">No provider take</span>
+            </div>
+            <figcaption id="thirdLabel"></figcaption>
+          </figure>
+        </div>
+        <div class="transport">
+          <button id="play">Play</button>
+          <button id="prev" aria-label="Previous frame">◂</button>
+          <button id="next" aria-label="Next frame">▸</button>
+          <input id="scrub" type="range" min="696" max="791" value="696" aria-label="Edit frame">
+          <select id="speed" aria-label="Playback rate">
+            <option value="1">1×</option>
+            <option value=".25">¼×</option>
+          </select>
+          <label>
+            <input type="checkbox" id="sound" checked>
+            Sound
+          </label>
+        </div>
+        <p id="coordinates"></p>
+      </section>
+      <section data-panel="watch">
+        <h3>What did you notice, and when?</h3>
+        <label for="response">First-view response</label>
+        <textarea id="response" rows="2" placeholder="Record your own observation"></textarea>
+        <div class="actions">
+          <button id="answer">Save response</button>
+          <button id="skip">Skip for now</button>
+        </div>
+      </section>
+      <section data-panel="compare" hidden>
+        <div class="actions">
+          <label>
+            Right monitor
+            <select id="slot">
+              <option value="board">014 board</option>
+              <option value="empty">Candidate slot</option>
+              <option value="replay">Local reference replay</option>
+            </select>
+          </label>
+          <button id="blink">Blink views</button>
+          <button id="faultJump" hidden>Jump to first deviation</button>
+          <button id="joinPreview">Preview substitution</button>
+          <button id="restore">Restore original</button>
+        </div>
+        <p id="previewStatus"></p>
+        <div class="jumps"></div>
+      </section>
+      <section data-panel="inspect" hidden>
+        <div class="actions">
+          <label>
+            Inspect
+            <select id="inspectSlot">
+              <option value="edit">Original edit</option>
+              <option value="board">014 board</option>
+              <option value="candidate">Candidate</option>
+            </select>
+          </label>
+          <label>
+            <input type="checkbox" id="native">
+            Native pixels
+          </label>
+          <label>
+            <input type="checkbox" id="guideToggle">
+            Projected landmarks
+          </label>
+          <label>
+            <input type="checkbox" id="maskToggle">
+            Checkpoint cloth mask
+          </label>
+        </div>
+        <p id="guideInfo"></p>
+        <div class="jumps"></div>
+        <details>
+          <summary>Camera, subject and landmark trajectories</summary>
+          <label>
+            Model landmark
+            <select id="trackFeature">
+              <option>fold</option>
+              <option>hood</option>
+              <option>sleeve</option>
+              <option>rail</option>
+              <option>deck</option>
+              <option>shore</option>
+              <option>hand</option>
+            </select>
+          </label>
+          <p id="trackSummary"></p>
+          <div class="tableScroll">
+            <table id="trajectory"></table>
+          </div>
+        </details>
+        <details>
+          <summary>Private far-camera diagnostic</summary>
+          <button id="unsafe">Open unsafe control</button>
+          <figure id="unsafeView" hidden>
+            <img id="far" alt="Original unsafe control at source 265">
+            <figcaption>013 far camera · source 265 · native 640 × 360</figcaption>
+          </figure>
+          <p id="unsafeInfo"></p>
+        </details>
+      </section>
+      <section data-panel="findings" hidden>
+        <h2>Qualification evidence</h2>
+        <p id="qualification"></p>
+        <div id="checks"></div>
+        <details>
+          <summary>Virtual failure rehearsals</summary>
+          <div id="matrix"></div>
+        </details>
+        <details>
+          <summary>Earlier 015 takes and simulated charges</summary>
+          <div id="history"></div>
+        </details>
+        <a href="review-sheet.txt">Read the blocked experiment sheet</a>
+      </section>
+      <section data-panel="decide" hidden>
+        <h2>Review notes</h2>
+        <div class="actions">
+          <label>
+            Observation source
+            <select id="subject">
+              <option value="edit">Original edit</option>
+              <option value="replay">Local reference replay</option>
+              <option value="candidate">Imported candidate</option>
+            </select>
+          </label>
+          <label>
+            Through edit frame (inclusive)
+            <input type="number" id="markEnd" min="696" max="791">
+          </label>
+          <label>
+            Feature
+            <select id="feature">
+              <option>general</option>
+              <option>fold</option>
+              <option>hood</option>
+              <option>hand</option>
+              <option>deck</option>
+              <option>shore</option>
+              <option>rail</option>
+              <option>sleeve</option>
+              <option>shoulder</option>
+              <option>reflection</option>
+              <option>unexpected disclosure</option>
+            </select>
+          </label>
+          <label>
+            Confidence
+            <select id="confidence">
+              <option value="unknown">Unknown</option>
+              <option value="0.5">Low</option>
+              <option value="0.9">High</option>
+            </select>
+          </label>
+        </div>
+        <label for="reason">Reason or observation</label>
+        <textarea rows="2" id="reason"></textarea>
+        <p id="point">Select a visible point in the picture to record a landmark.</p>
+        <div class="actions">
+          <button id="mark">Save mark</button>
+          <button id="reviewFrame">Record frame inspected</button>
+          <button id="reopen">Reopen saved review</button>
+          <button id="undo">Undo last change</button>
+        </div>
+        <p id="coverage"></p>
+        <div id="marks"></div>
+        <p id="residuals"></p>
+      </section>
+      <p role="status" id="notice"></p>
+    </main>
+  </body>
+</html>
