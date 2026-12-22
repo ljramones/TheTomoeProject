@@ -10,7 +10,8 @@ async function offlineBrowser(localPort) {
       [
         '--headless', '--disable-gpu', '--disable-extensions', '--disable-background-networking',
         '--disable-component-update', '--no-first-run', '--disable-sync',
-        '--host-resolver-rules=MAP * ~NOTFOUND', '--user-data-dir=' + profile, '--remote-debugging-pipe',
+        origin ? '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1' : '--host-resolver-rules=MAP * ~NOTFOUND',
+        '--user-data-dir=' + profile, '--remote-debugging-pipe',
         'about:blank'
       ],
       {stdio: ['ignore', 'ignore', 'pipe', 'pipe', 'pipe']});

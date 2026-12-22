@@ -229,8 +229,8 @@ const Studies = (() => {
         '<defs><filter id="black"><feFlood flood-color="#292d2b"/><feComposite in2="SourceGraphic" operator="in"/></filter></defs>' +
             '<g transform="translate(75 128) scale(.62)" filter="url(#black)">' +
             person('profile', o.carry, false, true, false) + '</g>' +
-            '<g transform="translate(265 706) scale(4.2)">' +
-            person('three-quarter', o.carry, false, false, false) + '</g>' +
+            '<svg x="170" y="0" width="250" height="134" viewBox="170 0 250 134" overflow="hidden"><g transform="translate(265 706) scale(4.2)">' +
+            person('three-quarter', o.carry, false, false, false) + '</g></svg>' +
             label(32, 153, 'wide silhouette') + label(214, 153, 'dialogue crop'),
         420, 165);
   }

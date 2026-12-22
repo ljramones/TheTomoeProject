@@ -74,3 +74,5 @@ For a visual check, build a disposable invented edition and run `serve invented`
 node scripts/design-geometry.cjs
 node scripts/design-browser.cjs "$INVENTED_LOOPBACK_URL"
 ```
+
+The integrated Java 25 qualification ran 134 unit tests and 36 packaged checks, including the offline reader. Local Chrome exercised the invented edition at 1440 and 360 CSS pixels, changed all four study prompts, compared and saved a choice, reopened it, restored it, and checked keyboard focus, zoom and the print gate. Visual inspection covered the paired composition, turnaround captions and printed packet. All media used for this qualification were invented fixtures.

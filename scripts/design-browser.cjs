@@ -20,6 +20,20 @@ const {offlineBrowser} = require('./offline-browser.cjs'), assert = require('nod
     await browser.load(url.href);
     await wait('document.querySelector(\'#pair svg\')');
     await browser.scan();
+    const topics = {scale: 'shoulder', carry: 'attachment', surface: 'arrival', spacing: 'space'};
+    for (const [key, heading] of Object.entries(topics)) {
+      await js(`document.getElementById('key').value = ${JSON.stringify(key)};
+                document.getElementById('key').dispatchEvent(new Event('change'))`);
+      assert((await js("document.getElementById('question').textContent")).includes(heading));
+    }
+    assert(await js(`(() => {
+      const detail = document.querySelector('#plates figure div > svg:nth-child(2)');
+      const crop = detail.querySelector('svg');
+      const box = crop.viewBox.baseVal;
+      const bottom = new DOMPoint(box.x, box.y + box.height).matrixTransform(crop.getScreenCTM()).y;
+      const caption = detail.querySelector('text:last-child').getBoundingClientRect();
+      return box.height > 0 && getComputedStyle(crop).overflow === 'hidden' && bottom <= caption.top;
+    })()`));
     assert(await js('document.querySelectorAll(\'#plates figure\').length>=6'));
     await js(
         'document.getElementById(\'compare\').click();document.querySelector(\'#alternatives button:last-child\').click()');

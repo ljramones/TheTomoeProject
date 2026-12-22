@@ -11,6 +11,12 @@ const choices = {
   carry: ['left', 'right'],
   surface: ['dry', 'wet']
 };
+const questions = {
+  spacing: ['How much space between them?', 'A smaller gap brings the hand toward the coat. A wider gap separates the silhouettes. Compare them at the same camera distance.'],
+  scale: ['Where should the shoulder fall?', 'Compare both shoulder marks against the standing figure. Keep the camera fixed to see how the height changes the reach.'],
+  carry: ['Which side carries the attachment?', 'Follow the fastening around the turnaround. Changing sides affects the equipment sheet and the opening.'],
+  surface: ['How should the garment read on arrival?', 'Compare the dry and wet arrival studies. The neutral turnaround keeps the original surface.']
+};
 let book, preview, loaded, closed = false;
 function unavailable() {
   closed = true;
@@ -54,6 +60,9 @@ function select(items) {
 }
 function draw() {
   const k = el('key').value, look = el('look').value;
+  const [question, consequence] = questions[k];
+  el('question').textContent = question;
+  el('consequence').textContent = consequence;
   el('pair').innerHTML = Studies.pair(preview, el('camera').value, look, el('pose').checked);
   el('comparison').hidden = !el('compare').checked;
   el('saved-pair').replaceChildren();
