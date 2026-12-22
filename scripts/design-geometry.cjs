@@ -30,3 +30,7 @@ for (const scale of ['low', 'high']) {
   assert(extent('shot') < extent('staging'));
 }
 console.log('Ground, scale, eyeline, distance, broken ground and repair passed.');
+
+const setting = vm.runInContext('Studies.settingProjection', ctx);
+const side = view => setting(view)([1.2, 0, 0])[0] - setting(view)([-1.2, 0, 0])[0];
+assert(side('approach') > 0 && side('reverse') < 0 && side('plan') > 0);

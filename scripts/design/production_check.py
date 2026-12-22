@@ -50,7 +50,10 @@ def qualify():
         stale = {p["template"] for p in after["packages"] if not p["eligible"]}
         still_valid = {p["template"] for p in after["packages"] if p["eligible"]}
         need(
-            "boundaries" in stale and "text" in still_valid,
+            "boundaries" in stale
+            and "text" in still_valid
+            and set(after["staleDesigns"]) == {"ferry/opening", "ferry/closing"}
+            and sum(u["status"] == "stale" for u in after["uses"]) == 3,
             "Dependency isolation differs",
         )
         need(

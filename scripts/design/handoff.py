@@ -248,7 +248,7 @@ def inspect(desk, board, manifest=None):
             status, next_step = readiness(
                 present=cleared,
                 approved=cleared,
-                current=True,
+                current=not (setup["shot"] == "cross-03" and stale),
                 visible=True,
                 rights=True,
                 cleared=False,

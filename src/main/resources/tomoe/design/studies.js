@@ -144,6 +144,37 @@ const Studies = (() => {
                 '') +
         label(16, 24, wide ? 'SHOT DISTANCE' : 'STAGING DISTANCE'));
   }
+  // The approach, reverse and survey plan share coordinates. Y is up, north is -Z.
+  const settingPoints = {left: [-1.2, 0, 0], right: [1.2, 0, 0], post: [-1.8, 0, 2.0]};
+  function settingProjection(view) {
+    const plan = view === 'plan';
+    const eye = view === 'reverse' ? [-.8, 2.2, -6] : [1, 2.2, 6];
+    const camera = Raster.lens([...eye, 0, .9, 0, 43, 1.27]);
+    return ([x, y, z]) => {
+      if (plan) return [104 + x * 27, 88 + z * 19];
+      const [u, v] = camera.project([x, y, z]);
+      return [(1 + u) * 105, (1 - v) * 82];
+    };
+  }
+  function settingView(view) {
+    const point = settingProjection(view);
+    const poly = (points, color) =>
+        path('M' + points.map(p => point(p).join(' ')).join('L') + 'Z', color);
+    let body = path('M0 0H210V164H0Z', view === 'plan' ? '#dfd7c0' : '#cbdad6');
+    body += poly([[-3, 0, 3], [3, 0, 3], [3, 0, -3], [-3, 0, -3]], '#b3b49d');
+    body += poly([[-.2, .01, 3], [.45, .01, 3], [.85, .01, -2], [.35, .01, -2]], '#e0cda8');
+    for (const [key, [x, , z]] of Object.entries(settingPoints)) {
+      const h = key === 'post' ? 1.15 : 1.75, w = .09;
+      body += poly([[x - w, 0, z], [x + w, 0, z], [x + w, h, z], [x - w, h, z]], '#665c48');
+      body += poly([[x - w, h, z], [x + w, h, z], [x + w, h, z + .18], [x - w, h, z + .18]], '#856b45');
+    }
+    if (view === 'plan') {
+      body += path('M32 35l34 20m-8 -14l8 14 -16 -1', 'none', 'stroke="#925a38" stroke-width="2"') +
+          label(14, 22, 'light') +
+          path('M45 145L108 87L169 50', 'none', 'stroke="#526963" stroke-dasharray="4 3"');
+    }
+    return '<svg width="210" height="164" viewBox="0 0 210 164" overflow="hidden">' + body + '</svg>';
+  }
   function sheet(o, role, look, study = 'attachment') {
     const dark = look === 'ink';
     let body = path('M0 0H680V280H0Z', '#e9e4d6');
@@ -160,16 +191,11 @@ const Studies = (() => {
           });
       body += label(90, 240, 'standing / side') + label(327, 240, 'front') + label(489, 240, 'travel');
     } else if (role === 'setting') {
-      body +=
-          path('M20 193L115 73L199 115L233 89V210H20Z', '#9aa99c') +
-          path('M244 198l122 -122 71 84 21 -28v78H244Z', '#b4b5a1') +
-          path('M465 83h188v128H465Z', '#d6cfb9') +
-          path(
-              'M53 206v-73h13v72m54 -12v-78h12v77 M255 206l115 -51 67 8 M485 106h52v16h-52zm94 0h53v16h-53z',
-              '#666e65') +
-          '<path d="M475 198q70 -4 81 -82l62 -26" fill="none" stroke="#995d47" stroke-width="3" stroke-dasharray="5 5"/>' +
-          label(20, 245, 'approach • foreground post') + label(245, 245, 'reverse • light from west') +
-          label(466, 245, 'plan • proposed route');
+      ['approach', 'reverse', 'plan'].forEach((v, i) => {
+        body += `<g transform="translate(${10 + 225 * i} 52)">${settingView(v)}</g>` +
+            label(15 + 225 * i, 244,
+                  ['entrance • foreground post', 'reverse • same entrance', 'plan • proposed route'][i]);
+      });
     } else if (study === 'instrument') {
       body +=
           `<g transform="translate(95 215)">${person('three-quarter', o.carry, false, true, dark)}</g>` +
@@ -208,5 +234,5 @@ const Studies = (() => {
             label(32, 153, 'wide silhouette') + label(214, 153, 'dialogue crop'),
         420, 165);
   }
-  return {pair, sheet, detail, landmarks};
+  return {pair, sheet, detail, landmarks, settingProjection};
 })();

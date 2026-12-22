@@ -19,6 +19,7 @@ def main():
     p.add_argument(
         "action",
         choices=[
+            "validate-manifest",
             "build",
             "open",
             "serve",
@@ -40,8 +41,14 @@ def main():
     p.add_argument("--key", choices=book.OPTIONS, default="scale")
     p.add_argument("--value", choices=sum(book.OPTIONS.values(), []))
     p.add_argument("--edition")
+    p.add_argument("--manifest", type=Path)
     a = p.parse_args()
     os.umask(0o077)
+    if a.action == "validate-manifest":
+        book.need(a.manifest is not None, "Supply a manifest")
+        validate_manifest(book.read(a.manifest))
+        print("Valid local design manifest.")
+        return
     store = book.workfiles() / "design-016"
     if a.action == "qualify-production":
         book.need(a.mode == "invented", "Only the invented ferry can be rehearsed")

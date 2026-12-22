@@ -197,17 +197,23 @@ class DesignBook(unittest.TestCase):
                 with client.open(req) as r:
                     return json.load(r)
 
-            with self.assertRaises(HTTPError):
-                post("null")
+            def rejected(call, code):
+                with self.assertRaises(HTTPError) as error:
+                    call()
+                self.assertEqual(error.exception.code, code)
+                error.exception.close()
+
+            rejected(lambda: post("null"), 403)
             self.assertTrue(post(origin)["saved"])
-            for path in ["paragraph?c=3&p=1", "../history.json", "book.json"]:
-                with self.assertRaises(HTTPError):
-                    client.open(url + path)
+            for path, code in [
+                ("paragraph?c=3&p=1", 409),
+                ("../history.json", 404),
+                ("book.json", 404),
+            ]:
+                rejected(lambda: client.open(url + path), code)
             with patch.object(book, "authorized", side_effect=ValueError("Withdrawn")):
-                with self.assertRaises(HTTPError):
-                    client.open(url + "state")
-                with self.assertRaises(HTTPError):
-                    client.open(url + "authority")
+                rejected(lambda: client.open(url + "state"), 409)
+                rejected(lambda: client.open(url + "authority"), 409)
         finally:
             s.shutdown()
             s.server_close()

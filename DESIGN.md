@@ -19,6 +19,7 @@ python3 -B scripts/design-book.py revise invented --key carry --value right
 python3 -B scripts/design-book.py undo invented
 python3 -B scripts/design-book.py restore invented
 python3 -B scripts/design-book.py validate invented
+python3 -B scripts/design-book.py validate-manifest --manifest examples/design/manifest.json
 ```
 
 Every build creates a new owner-only directory under `workfiles/design-016/{invented,private}/edition-*`. The current pointer selects the most recent build. Use `--edition edition-…` to reopen an earlier one. The files are `book.json` for source anchors and revisions and `history.json` for dated decisions. The browser reads evidence through the local application. Open **Evidence** to inspect wording, adjacent paragraphs and the original chapter, paragraph, part and code-point interval. Add a missed span by selecting the exact wording. Apply an interpretation, observer and scene condition explicitly. A proposed subject can remain unresolved even after its wording has been reviewed.
@@ -58,6 +59,8 @@ python3.14 -B scripts/design-book.py qualify-production invented
 `workfiles/design-016/production/design-manifest.json` uses `visual/design-manifest.v1`. Each entry has a stable world-qualified design ID, exact revision, role, view, state, applicable placements, a dependency-ID-to-revision map, focus, framing, aspect, audience, rights, approval and invalidation conditions. `external` is always false. The private source index stays separate. A complete invented book example is in `examples/design/manifest.json`.
 
 `readiness.json` pairs cut and shot ID with the 014 setup, then joins released design revisions and reference roles to the 015 assets. It retains ordered references, opening/closing frames and each simulated package's current eligibility. The local study supplies no destination permission, financial authority or take acceptance. Existing eligible assets carry zero additional design credits. Unfilled setups remain separate requirements. The restricted ferry sample retains its one-second silent A-03 allowance.
+
+The combined rehearsal against 015 revision `810794a` regenerated all 45 placement rows from the 014 edit across 17 distinct setups. Ten setups lacked reference roles. Revising the prop invalidated six of seven simulated packages and three uses of the affected setup. The text-only package remained eligible. The 33 prior journal events survived byte-for-byte and the change introduced zero charges. The independent production audit counted 60 simulated credits and verified a byte-identical restored A edit.
 
 The desk enforces the still limit of five ordered references and the video limit of ten at 16:9. Starting-frame mode may add a closing frame and excludes the ordered reference list. Pricing, simulated releases, expenditure and take approval remain in 015. Revising the prop keeps prior journal records and marks dependent boundary composites for review. A private book cannot enter this handoff.
 

@@ -126,7 +126,15 @@ function matches() {
       for (const [k, name] of [
                ['association', 'Subject'], ['interpretation', 'Interpretation'],
                ['observer', 'Who saw or said it?'], ['feature', 'Feature'],
-               ['applicability', 'Interval / viewpoint / condition']]) {
+               ['applicability', 'Interval / viewpoint / condition'], ['basis', 'Design authority'],
+               ['visibility', 'Placement visibility']]) {
+        if (k === 'basis' || k === 'visibility') {
+          const allowed = k === 'basis' ?
+              ['unassigned', 'author fact', 'adaptation proposal', 'temporary assumption'] :
+              ['author only', 'placement review required'];
+          fields[k] = select(allowed.map(x => [x, x]));
+          fields[k].value = r[k];
+        }
         if (!fields[k]) {
           fields[k] = document.createElement('input');
           fields[k].value = r[k];
@@ -155,6 +163,7 @@ function matches() {
   }
 }
 function render() {
+  el('treatments').textContent = book.treatmentNotes.join(' ');
   el('title').textContent =
       book.subjects.filter(s => ['figure', 'animal'].includes(s.role)).map(s => s.label).join(' & ');
   const prev = el('filter').value;

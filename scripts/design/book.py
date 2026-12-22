@@ -249,6 +249,8 @@ def evidence_rows(meta, chapters, state):
                 observer=review.get("observer", "unknown"),
                 feature=review.get("feature", ""),
                 applicability=review.get("applicability", "unknown"),
+                basis=review.get("basis", "unassigned"),
+                visibility=review.get("visibility", "author only"),
                 wording=paragraph[a:b],
                 context=paragraph,
                 before=chapters[c - 1][p - 2] if p > 1 else "",
@@ -349,6 +351,7 @@ def view(folder):
         options=state["options"],
         affected=USES,
         sequence=len(h),
+        treatmentNotes=meta["config"].get("treatmentNotes", []),
         decisions=[
             dict(
                 time=e["time"],
@@ -454,6 +457,19 @@ def change(folder, req):
                     and req["interpretation"] in INTERPRETATIONS,
                     "Invalid attribution",
                 )
+                basis = req.get("basis", "unassigned")
+                visibility = req.get("visibility", "author only")
+                need(
+                    basis
+                    in (
+                        "unassigned",
+                        "author fact",
+                        "adaptation proposal",
+                        "temporary assumption",
+                    )
+                    and visibility in ("author only", "placement review required"),
+                    "Invalid design authority",
+                )
                 fields = (
                     "association",
                     "interpretation",
@@ -465,7 +481,9 @@ def change(folder, req):
                     all(isinstance(req[k], str) and len(req[k]) <= 240 for k in fields),
                     "Invalid evidence note",
                 )
-                state["reviews"][key] = {k: req[k] for k in fields}
+                state["reviews"][key] = dict(
+                    {k: req[k] for k in fields}, basis=basis, visibility=visibility
+                )
         else:
             raise ValueError("Unknown action")
         authorized_now(folder)
