@@ -421,6 +421,7 @@ def review_art(state, req):
     elif action == "rehearse acceptance":
         need(row["kind"] == "metadata rehearsal", "Expected a metadata rehearsal")
         row["status"] = "rehearsed only"
+        state["approvals"][approval_slot(row, "rehearsal")] = row["id"]
     elif action == "reject art":
         row["status"] = "rejected"
         state["approvals"] = {

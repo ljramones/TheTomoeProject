@@ -21,6 +21,7 @@ if not all(importlib.util.find_spec(k) for k in ("PIL", "numpy")):
         ):
             os.execv(exe, [exe, "-B", __file__, *sys.argv[1:]])
     raise SystemExit("Use an installed Python with Pillow and NumPy.")
+from motion import appearance
 from motion.case import STORE, DEFAULT
 from motion.operator import prepare, checked, publish, intake, use_candidate
 from motion.media import stored
@@ -41,11 +42,17 @@ def main():
             "restore",
             "id",
             "qualify",
+            "review-profile",
             "test",
         ),
     )
     parser.add_argument("--edition", type=Path, default=DEFAULT)
     parser.add_argument("--workspace", type=Path, default=STORE / "current")
+    parser.add_argument("--journal", type=Path, help="Invented profile directory")
+    parser.add_argument(
+        "--attempt", action="append", help="Appearance revision used in this shot"
+    )
+    parser.add_argument("--decision", choices=("consistent", "needs revision"))
     parser.add_argument("--media", type=Path)
     parser.add_argument("--case-id")
     args = parser.parse_args()
@@ -88,6 +95,8 @@ def main():
                 if args.media is None or not args.case_id:
                     parser.error("Select --media and the current --case-id")
                 record = intake(root, args.media, args.case_id)
+                if record["status"] == "pending":
+                    appearance.display(root, data, record["digest"])
                 print(record["status"])
                 return int(record["status"] == "quarantine")
             selected = (
@@ -97,6 +106,18 @@ def main():
                 use_candidate(root, data, selected)
             else:
                 publish(root, data)
+            candidate = selected["digest"] if selected else None
+            try:
+                if args.action == "review-profile":
+                    if not args.journal or not args.attempt or not args.decision:
+                        parser.error("Supply --journal, --attempt and --decision")
+                    appearance.record(
+                        root, data, candidate, args.journal, args.attempt, args.decision
+                    )
+            finally:
+                note = appearance.display(root, data, candidate)
+            if note:
+                print(note)
     page = root / "desk/index.html"
     if args.action == "open":
         subprocess.run(["open", str(page)], check=True)

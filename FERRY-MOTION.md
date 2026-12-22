@@ -89,3 +89,17 @@ node scripts/motion-browser.cjs workfiles/motion-017b/current
 The test selection exercises deterministic geometry, identity, disclosure, continuity, editorial history and packaged command paths. Two rendering methods in CrossingTest, DirectionCliIT, StoryboardCliIT, ProductionCliIT, ScreenplayCliIT and McpCliIT are excluded from this rehearsal. Model, provider, reader and unrelated archive suites are outside this selection. Browser checks use a disposable, network-disabled Chrome profile and the debugging pipe. The media path only decodes local files. The Java measurement process returns coordinates and material counts. The 015 ledger is opened read-only and immutable.
 
 The operator report records the outstanding permissions, unknown price and zero commitments separately. A future 480p draft cannot certify two native face pixels. Any 1080p follow-up, generation, external reference, quote disclosure or spending would need a new decision. Integration and publication belong to Session 1.
+
+## Review a character revision for this shot
+
+The appearance review joins an explicit invented profile revision to the current case, shot and selected footage. Prepare the desk and build the invented profile rehearsal, then record a local assessment after inspecting the shot. Repeat `--attempt` for additional dependencies.
+
+```sh
+python3 -B scripts/character-profile.py demo invented
+journal=$(python3 -B -c "import sys; sys.path.insert(0,'scripts'); from profiles.demo import installed; print(installed())")
+python3 -B scripts/motion-review.py review-profile --journal "$journal" --attempt attempt-3 --decision 'needs revision'
+python3 -B scripts/motion-review.py verify
+python3 -B scripts/motion-review.py open
+```
+
+The desk displays the decision on reopening. A change to an applicable trait, the selected brief, the adopted portrait or its depiction approval makes the earlier assessment stale. Unrelated character changes and unadopted alternatives leave it current. A new assessment appends a record under the motion workspace. A different return requires its own review. Frame observations, technical qualification, source receipts and the production ledger keep their original bindings. A metadata rehearsal can support a planning assessment only. Artistic depiction requires an approved original. The ferry admits invented journals exclusively. An open tab reflects its last verified snapshot.

@@ -24,7 +24,7 @@ from .rehearsal import exercise
 class Rules(unittest.TestCase):
     def test_fault_matrix(self):
         cases = exercise()
-        self.assertGreaterEqual(len(cases), 25)
+        self.assertEqual(len(cases), 29)
         self.assertTrue(all(c["matched"] for c in cases))
 
     def test_half_open_and_handles(self):

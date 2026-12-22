@@ -361,6 +361,66 @@ class ProfileTests(unittest.TestCase):
             portraits.review_art(s, req)
         self.assertFalse(portraits.eligible(s, s["art"][k], resolve(s, "mira", age=20)))
 
+    def test_motion_review_compares_only_the_bound_appearance(self):
+        from motion import appearance
+
+        root = self.f.parent / "motion"
+        case = dict(case="invented-cut", cut="A", shot="A-03")
+        self.act("attempt", selector={"moment": "lamp"})
+        self.act("rehearse acceptance", revision="attempt-1")
+        appearance.record(root, case, None, self.f, ["attempt-1"], "consistent")
+        original = (root / "appearance-reviews.json").read_bytes()
+        self.assertIsNone(appearance.status(root, case, "different media"))
+        self.act(
+            "author fact",
+            person="kit",
+            feature="wardrobe",
+            value="red coat",
+            moment="lamp",
+        )
+        self.assertIn("consistent", appearance.status(root, case, None))
+        self.act("attempt", parent="attempt-1", selector={"moment": "lamp"})
+        self.assertIn("consistent", appearance.status(root, case, None))
+        self.act("rehearse acceptance", revision="attempt-2")
+        self.assertIn("stale", appearance.status(root, case, None))
+        self.assertEqual((root / "appearance-reviews.json").read_bytes(), original)
+        appearance.record(root, case, None, self.f, ["attempt-2"], "needs revision")
+        self.assertIn("needs revision", appearance.status(root, case, None))
+        self.assertEqual(len(appearance.history(root)), 2)
+        self.act("author fact", feature="expression", value="watchful", moment="lamp")
+        self.assertIn("stale", appearance.status(root, case, None))
+        for row in self.state()["art"].values():
+            self.assertFalse(row["spend"] or row["external"])
+        private = self.f.parent / "private"
+        private.mkdir()
+        with self.assertRaises(ValueError):
+            appearance.record(root, case, None, private, ["attempt-2"], "consistent")
+
+    def test_motion_review_rejects_superseded_depiction(self):
+        from motion import appearance
+
+        s = self.state()
+        args = dict(person="mira", selector={"moment": "lamp"})
+        asset = dict(
+            asset="mock-asset",
+            assetRole="identity",
+            provenance={"provenance": "test contract"},
+        )
+        a = portraits.revision(s, args, "artwork", asset)
+        b = portraits.revision(
+            s, dict(args, parent=a), "artwork", dict(asset, asset="second-mock")
+        )
+        review = dict(action="approve art", revision=a, reason="Invented depiction contract")
+        with self.assertRaises(ValueError):
+            appearance.dependency(s, a, "A/A-03")
+        portraits.review_art(s, review)
+        pin = appearance.dependency(s, a, "A/A-03")
+        portraits.review_art(s, dict(review, revision=b))
+        with self.assertRaises(ValueError):
+            appearance.dependency(s, a, "A/A-03")
+        self.assertNotEqual(pin, appearance.dependency(s, b, "A/A-03"))
+        self.assertIn(a, s["art"])
+
     def test_new_volume_replaces_neither_decisions_nor_anchors(self):
         old = self.claim("eyes")
         self.act("accept", id=old["id"])

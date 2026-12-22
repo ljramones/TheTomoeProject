@@ -106,3 +106,5 @@ python3 -B scripts/profile-regressions.py
 ```
 
 The standalone invented browser check accepts a local URL from `serve invented --rehearsal`. Use a disposable rehearsal because the check saves an invented brief. It verifies evidence navigation, comparison, preview, save/reopen, keyboard focus, a narrow viewport and zoom. Literary interpretation and the likeness of future artwork remain author judgments.
+
+An invented portrait revision can also be selected for a local ferry appearance assessment. Reopening the motion desk checks the decision against the selected revisions. [Motion review commands](FERRY-MOTION.md#review-a-character-revision-for-this-shot)
