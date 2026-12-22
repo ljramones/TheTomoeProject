@@ -1,0 +1,21 @@
+{
+  "lead":"mira",
+  "people":{
+    "mira":{"name":"Mira Vale","aliases":["Mira","Finch"],"recurring":true,"targets":["infant",5,10,13,16,20],"physicalCeiling":20,"family":["ren","ves"],"rulesFrom":"Invented casting brief"},
+    "ren":{"name":"Ren Vale","aliases":["Ren"],"recurring":true,"targets":[]},
+    "ves":{"name":"Ves Vale","aliases":["Ves"],"recurring":true,"targets":[]},
+    "kit":{"name":"Kit Hare","aliases":["Kit","Finch"],"recurring":false,"targets":[]}
+  },
+  "moments":{
+    "lamp":{"label":"The lamp room","order":1,"ages":{"mira":[12,12],"ren":[29,30]}},
+    "bridge":{"label":"At the bridge","order":2,"ages":{"mira":[19,19],"ren":[41,42]}},
+    "crossing":{"label":"The crossing","order":3,"ages":{"mira":[20,20],"ves":[46,46]}},
+    "market":{"label":"Market disguise","order":4,"ages":{"mira":[27,27]}},
+    "recollection":{"label":"Remembering the lamp room","sameMoment":"lamp"},
+    "harbour":{"label":"Harbour, years later","order":5,"ages":{"mira":[48,48]}}
+  },
+  "volumes":[
+    {"id":"quays","paragraphs":["Mira stood beneath the broken lamp. The porter said her eyes were dark in the poor light.","Her hair was braided.","Kit greeted Finch. She had silver hair.","Mira had no freckles. She had her mother's eyes.","At the bridge Mira acquired a scar across her cheek.","Kit wore a green scarf."],"moments":["lamp","lamp","lamp","lamp","bridge","bridge"]},
+    {"id":"market-days","paragraphs":["At the market Mira appeared forty under the disguise.","She remembered the lamp room. The guide claimed Mira had grey eyes.","Kit wore a green scarf."],"moments":["market","recollection","bridge"]}
+  ]
+}
