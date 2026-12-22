@@ -16,6 +16,8 @@ Stage the invented midnight crossing, compare two looks on the same frame, and i
 
 Screen the two ferry endings, print their boards and trim the departure in a separate local revision. [Storyboarding and animatics](STORYBOARD.md)
 
+Rehearse the shore-side recognition shot, compare the returned takes and inspect the cost of each edit. [Offline production desk](PRODUCTION.md)
+
 Read the three-scene ferry screenplay, compare two endings and inspect their episode clocks. [Screenwriting and episode planning](SCREENPLAY.md)
 
 ## Build and try the example

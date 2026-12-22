@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>The Empty Peg · Production desk</title>
+    <link rel="stylesheet" href="desk.css">
+    <script defer src="data.js"></script>
+    <script defer src="desk.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <span class="seal">巴</span>
+        The Tomoe Project
+      </div>
+      <span class="privacy">Private production · Offline rehearsal</span>
+    </header>
+    <main>
+      <div class="title">
+        <div>
+          <p class="eyebrow">The Empty Peg</p>
+          <h1>Production desk</h1>
+          <span id="openingBudget"></span>
+        </div>
+        <div class="ceiling">
+          <i></i>
+          Live ceiling
+          <strong>0 credits · $0</strong>
+        </div>
+      </div>
+      <div class="brief">
+        <div>
+          <h2>Does the shorter departure save credits?</h2>
+          <p>
+            The local trim adds zero credits. Five- and seven-second generation prices are unknown. The shorter hand gesture needs its own exit.
+          </p>
+        </div>
+        <button id="compareDeparture">Loop the two endings ↗</button>
+      </div>
+      <nav aria-label="Desk">
+        <button data-tab="screen" aria-selected="true">Screening</button>
+        <button data-tab="package">Shot package</button>
+        <button data-tab="art">Art &amp; direction</button>
+        <button data-tab="budget">Budget</button>
+        <button data-tab="journal">Journal &amp; exchange</button>
+      </nav>
+      <section id="screen" class="tab">
+        <div class="sectionTitle">
+          <h2 id="sceneName">Recognition</h2>
+          <div class="toolbar">
+            <label>
+              Cut
+              <select id="cut">
+                <option>A</option>
+                <option>B</option>
+                <option>B-short</option>
+              </select>
+            </label>
+            <label>
+              Compare
+              <select id="mode">
+                <option value="take">Board and take</option>
+                <option value="depart">Departure B / B-short</option>
+                <option value="hold">Departure B / still hold</option>
+                <option value="looks">Painted Film / Dark Seinen</option>
+              </select>
+            </label>
+          </div>
+        </div>
+        <div class="monitors">
+          <figure>
+            <video id="left" playsinline muted preload="auto"></video>
+            <figcaption>
+              <b id="leftName"></b>
+              <span id="leftTime"></span>
+            </figcaption>
+          </figure>
+          <figure>
+            <video id="right" playsinline muted preload="auto"></video>
+            <div id="gap" hidden>Short cut has reached its break</div>
+            <figcaption>
+              <b id="rightName"></b>
+              <span id="rightTime"></span>
+            </figcaption>
+          </figure>
+        </div>
+        <div class="transport">
+          <button id="play">Play</button>
+          <button id="back" aria-label="Previous frame">◂</button>
+          <button id="next" aria-label="Next frame">▸</button>
+          <input id="scrub" type="range" min="0" value="0" aria-label="Comparison frame">
+          <output id="timecode"></output>
+          <label>
+            <input type="checkbox" id="sound">
+            Sound
+          </label>
+          <select id="audition" aria-label="Departure audio source">
+            <option value="left">Board audio</option>
+            <option value="right">Short-cut audio</option>
+          </select>
+        </div>
+        <p id="position"></p>
+        <div class="two">
+          <article>
+            <h3>Take comparison</h3>
+            <div id="takeButtons" class="buttons"></div>
+            <p id="takeText"></p>
+            <div class="buttons">
+              <button id="clue">Seek red fold</button>
+              <button id="fault">Seek finding</button>
+              <button id="join">Loop retained joins</button>
+            </div>
+          </article>
+          <article>
+            <h3>Simulated job costs</h3>
+            <div class="numbers">
+              <div>
+                <strong id="gross"></strong>
+                <small>credits posted</small>
+              </div>
+              <div>
+                <strong id="retained"></strong>
+                <small>unique seconds</small>
+              </div>
+              <div>
+                <strong id="unitCost"></strong>
+                <small>credits / usable second</small>
+              </div>
+            </div>
+            <p id="reviewState"></p>
+          </article>
+        </div>
+        <div class="buttons">
+          <button id="save">Save selection</button>
+          <button id="reopen">Reopen</button>
+          <button id="undo">Undo</button>
+          <a href="media/takes.png">Take contact sheet</a>
+          <a href="media/A-replacement.mp4">Play derived A</a>
+          <a href="media/A-restored.mp4">Play restored A</a>
+          <a href="media/B-short.mp4">Play B-short</a>
+        </div>
+        <p id="notice" role="status"></p>
+        <details>
+          <summary>Screening verification and human review</summary>
+          <p id="ground"></p>
+          <label>
+            <input type="checkbox" id="attested">
+            I reviewed every sensitive frame of this rehearsal take.
+          </label>
+          <button id="accept">Record simulated take review</button>
+        </details>
+      </section>
+      <section id="package" class="tab" hidden>
+        <div class="sectionTitle">
+          <h2>Outgoing shot package</h2>
+          <label>
+            Strategy / route
+            <select id="route"></select>
+          </label>
+        </div>
+        <p id="release"></p>
+        <div class="packageGrid">
+          <article>
+            <h3>Opening and closing targets</h3>
+            <div id="thumbs"></div>
+            <p id="jobNumbers"></p>
+            <h3>Observable direction</h3>
+            <textarea id="prompt" rows="4"></textarea>
+            <label>
+              <input type="checkbox" id="releaseWords">
+              Simulate separate approval of this wording for this destination
+            </label>
+            <button id="build">Save wording &amp; build package</button>
+            <p id="pkgNotice" role="status"></p>
+          </article>
+          <article>
+            <h3>Exact outgoing files</h3>
+            <div id="files"></div>
+            <details>
+              <summary>Settings and digests</summary>
+              <pre id="payload"></pre>
+            </details>
+            <p>
+              Only simulated processing permission applies. Full screenings, the storyboard and the A-03 restricted still have no provider grant.
+            </p>
+          </article>
+        </div>
+      </section>
+      <section id="art" class="tab" hidden>
+        <div class="sectionTitle">
+          <h2>Art before motion</h2>
+        </div>
+        <div id="designs" class="cards"></div>
+        <div class="two">
+          <article>
+            <h3>Consistent drawing, changing light</h3>
+            <label>
+              Study
+              <select id="styleStudy">
+                <option value="boundaries">Hand-Drawn Anime Film · no palette</option>
+                <option value="mystery">Hand-Drawn Anime Film · Mystery</option>
+                <option value="seinen">Realistic Seinen · no palette</option>
+              </select>
+            </label>
+            <p id="styleText"></p>
+          </article>
+          <article>
+            <h3>Camera and keyframes</h3>
+            <p>
+              The opening and closing carry the shore-side angle, deck alignment and muted red material. The hood must remain closed through the turn. Lens calibration, intermediate occlusion, contacts and the exit pose need local inspection.
+            </p>
+            <p id="lookEvidence"></p>
+          </article>
+        </div>
+        <details>
+          <summary>Sheet, video and finalization controls</summary>
+          <p id="capabilities"></p>
+        </details>
+      </section>
+      <section id="budget" class="tab" hidden>
+        <div class="sectionTitle">
+          <h2>Cost of the edit</h2>
+          <label>
+            Scenario
+            <select id="billing">
+              <option value="paid">Paid-only</option>
+              <option value="active">Conditional entitlement</option>
+              <option value="expired">Expired / unverified</option>
+            </select>
+          </label>
+        </div>
+        <div id="caseTable"></div>
+        <p id="rateNote"></p>
+        <p id="retries"></p>
+        <h3>Screenings &amp; union</h3>
+        <div id="cutCosts"></div>
+        <details>
+          <summary>Placements, shared footage and release blocks</summary>
+          <div id="placements"></div>
+        </details>
+        <h3>Work and exposure</h3>
+        <div class="buttons">
+          <label>Available after other use <input id="available" type="number" min="0" value="1200"></label>
+          <label>
+            Other-work reserve
+            <input id="reserve" type="number" min="0" value="240">
+          </label>
+          <label>
+            Attempts per new shot
+            <select id="tries">
+              <option>1</option>
+              <option>2</option>
+              <option selected>3</option>
+              <option>4</option>
+            </select>
+          </label>
+          <label>
+            Plan
+            <select id="canvas">
+              <option value="60">60-second pilot</option>
+              <option value="90">90-second pilot</option>
+              <option value="1440">24-minute episode</option>
+            </select>
+          </label>
+        </div>
+        <div id="mix" class="buttons"></div>
+        <p id="forecast"></p>
+        <p id="capacity"></p>
+        <details>
+          <summary>Individual shot assumptions &amp; uncovered work</summary>
+          <div id="assumptions"></div>
+          <p id="shotRisk"></p>
+        </details>
+        <details>
+          <summary>Historical operator observations and alternative models</summary>
+          <div id="history"></div>
+        </details>
+      </section>
+      <section id="journal" class="tab" hidden>
+        <div class="sectionTitle">
+          <h2>Production journal</h2>
+          <a href="journal.csv" download>Export simulated CSV ↓</a>
+        </div>
+        <p id="ledgerSummary"></p>
+        <p id="jobMetrics"></p>
+      <p id="valuation"></p>
+        <div id="journalRows"></div>
+        <details>
+          <summary>Manual website and plugin exchange</summary>
+          <p>
+            Use the non-media request for a future authorized operator. Importing a quote records evidence only. The website can return a local file without the CLI.
+          </p>
+          <a href="request.json" download>Download settings-only request</a>
+          <textarea id="quoteJSON" rows="6" aria-label="Simulated quote exchange"></textarea>
+          <button id="importQuote">Import local simulated quote</button>
+          <p id="exchangeMessage"></p>
+          <div id="vendorCosts"></div>
+          <p id="comparisonResult"></p>
+          <div id="importedComparisons"></div>
+        </details>
+      </section>
+    </main>
+  </body>
+</html>
