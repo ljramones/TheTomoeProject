@@ -1,6 +1,9 @@
 const {spawn} = require('node:child_process'), fs = require('node:fs'), path = require('node:path'),
       os = require('node:os');
-async function offlineBrowser() {
+async function offlineBrowser(localPort) {
+  if (localPort!==undefined && (!Number.isInteger(localPort)||localPort<1||localPort>65535))
+    throw Error('Invalid local port');
+  const origin=localPort===undefined?null:'http://127.0.0.1:'+localPort;
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'tomoe-visual-chrome-'));
   const chrome = spawn(
       '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
@@ -26,7 +29,13 @@ async function offlineBrowser() {
           m.error ? cb[1](Error(m.error.message)) : cb[0](m.result)
         }
       }
-      if (m.method === 'Network.requestWillBeSent' && /^https?:/.test(m.params.request.url)) external++;
+      if (m.method === 'Network.requestWillBeSent' && /^https?:/.test(m.params.request.url) &&
+          new URL(m.params.request.url).origin!==origin) external++;
+      if (m.method === 'Fetch.requestPaused') {
+        const ok=new URL(m.params.request.url).origin===origin;
+        void rpc(ok?'Fetch.continueRequest':'Fetch.failRequest',
+                 ok?{requestId:m.params.requestId}:{requestId:m.params.requestId,errorReason:'BlockedByClient'},sid);
+      }
     }
   });
   chrome.on('exit', () => {
@@ -67,7 +76,8 @@ async function offlineBrowser() {
   sid = (await rpc('Target.attachToTarget', {targetId: t.targetId, flatten: true})).sessionId;
   await call('Page.enable');
   await call('Network.enable');
-  await call(
+  if(origin) await call('Fetch.enable',{patterns:[{urlPattern:'*'}]});
+  else await call(
       'Network.emulateNetworkConditions',
       {offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0});
   return {

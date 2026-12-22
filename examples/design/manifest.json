@@ -1,0 +1,139 @@
+{
+  "schema": "visual/design-manifest.v1",
+  "world": "shale-terrace",
+  "designs": [
+    {
+      "id": "shale-terrace/spacing",
+      "revision": "cc6dd355b1d064cbaa0c",
+      "role": "blocking",
+      "view": "paired staging",
+      "state": "near",
+      "placements": [
+        "paired",
+        "contact",
+        "opening"
+      ],
+      "dependencies": {},
+      "focus": "spacing",
+      "composition": "shared ground plane",
+      "aspect": "16:9",
+      "audience": "author",
+      "rights": "local study",
+      "approval": "temporary drawing assumption",
+      "invalidate": [
+        "revision",
+        "placement",
+        "dependency",
+        "rights"
+      ],
+      "external": false
+    },
+    {
+      "id": "shale-terrace/scale",
+      "revision": "5479c279fb9d1fd81860",
+      "role": "relative proportion",
+      "view": "paired staging",
+      "state": "low",
+      "placements": [
+        "paired",
+        "animal",
+        "eyelines",
+        "contact",
+        "opening"
+      ],
+      "dependencies": {},
+      "focus": "scale",
+      "composition": "shared ground plane",
+      "aspect": "16:9",
+      "audience": "author",
+      "rights": "local study",
+      "approval": "temporary drawing assumption",
+      "invalidate": [
+        "revision",
+        "placement",
+        "dependency",
+        "rights"
+      ],
+      "external": false
+    },
+    {
+      "id": "shale-terrace/carry",
+      "revision": "48680c826330eb77a5bd",
+      "role": "costume attachment",
+      "view": "detail",
+      "state": "left",
+      "placements": [
+        "figure",
+        "equipment",
+        "opening"
+      ],
+      "dependencies": {},
+      "focus": "carry",
+      "composition": "shared ground plane",
+      "aspect": "16:9",
+      "audience": "author",
+      "rights": "local study",
+      "approval": "temporary drawing assumption",
+      "invalidate": [
+        "revision",
+        "placement",
+        "dependency",
+        "rights"
+      ],
+      "external": false
+    },
+    {
+      "id": "shale-terrace/surface",
+      "revision": "0d593fba964204ba60b7",
+      "role": "scene state",
+      "view": "detail",
+      "state": "dry",
+      "placements": [
+        "arrival",
+        "arrival-detail"
+      ],
+      "dependencies": {},
+      "focus": "surface",
+      "composition": "shared ground plane",
+      "aspect": "16:9",
+      "audience": "author",
+      "rights": "local study",
+      "approval": "temporary drawing assumption",
+      "invalidate": [
+        "revision",
+        "placement",
+        "dependency",
+        "rights"
+      ],
+      "external": false
+    },
+    {
+      "id": "shale-terrace/opening",
+      "revision": "0df828383eb15797b693",
+      "role": "composed opening",
+      "view": "paired staging",
+      "state": "neutral",
+      "placements": [
+        "opening",
+        "matched cut"
+      ],
+      "dependencies": {
+        "shale-terrace/spacing": "cc6dd355b1d064cbaa0c",
+        "shale-terrace/scale": "5479c279fb9d1fd81860",
+        "shale-terrace/carry": "48680c826330eb77a5bd"
+      },
+      "focus": "distance and eyeline",
+      "composition": "match travel, scale and ground",
+      "aspect": "16:9",
+      "audience": "author",
+      "rights": "local study",
+      "approval": "adaptation proposal",
+      "invalidate": [
+        "dependency revision",
+        "camera",
+        "disclosure"
+      ],
+      "external": false
+    }
+  ]
+}

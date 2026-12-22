@@ -64,14 +64,7 @@ public final class ChapterReader implements AutoCloseable {
                 int pos = 0, n = 0;
                 do {
                     // Bound passage size without discarding or altering source characters.
-                    int end = Math.min(pos + 480, text.length());
-                    if (end < text.length() && Character.isHighSurrogate(text.charAt(end - 1)))
-                        end--;
-                    if (end < text.length()) {
-                        int space = text.lastIndexOf(' ', end - 1);
-                        if (space > pos + 240)
-                            end = space + 1;
-                    }
+                    int end = partEnd(text, pos);
                     Part preceding = last;
                     last =
                         new Part(source, p + 1, ++n, UUID.randomUUID().toString(), text.substring(pos, end));
@@ -90,6 +83,17 @@ public final class ChapterReader implements AutoCloseable {
         }
         counter = grant.has("tokenizer") ? BurrCounter.open(Path.of(need(grant, "tokenizer"))) : null;
         current();
+    }
+    static int partEnd(String text, int pos) {
+        int end = Math.min(pos + 480, text.length());
+        if (end < text.length() && Character.isHighSurrogate(text.charAt(end - 1)))
+            end--;
+        if (end < text.length()) {
+            int space = text.lastIndexOf(' ', end - 1);
+            if (space > pos + 240)
+                end = space + 1;
+        }
+        return end;
     }
     void current() throws Exception {
         check(supervisor.isAlive() && Arrays.equals(issued, Files.readAllBytes(lease)));

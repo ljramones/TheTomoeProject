@@ -1,0 +1,56 @@
+{
+  "world": "shale-terrace",
+  "subjects": [
+    {
+      "id": "figure",
+      "label": "Ilen",
+      "terms": [
+        "Ilen"
+      ],
+      "role": "figure"
+    },
+    {
+      "id": "animal",
+      "label": "Ridge wolf",
+      "terms": [
+        "wolf"
+      ],
+      "role": "animal"
+    },
+    {
+      "id": "support",
+      "label": "Surveyor",
+      "terms": [
+        "surveyor"
+      ],
+      "role": "support"
+    },
+    {
+      "id": "setting",
+      "label": "Terrace gate",
+      "terms": [
+        "terrace",
+        "gate",
+        "wall"
+      ],
+      "role": "setting"
+    },
+    {
+      "id": "gear",
+      "label": "Survey ring",
+      "terms": [
+        "ring"
+      ],
+      "role": "object"
+    },
+    {
+      "id": "detail",
+      "label": "Folded map",
+      "terms": [
+        "map"
+      ],
+      "role": "object",
+      "study": "fold"
+    }
+  ]
+}

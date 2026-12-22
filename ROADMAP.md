@@ -21,9 +21,9 @@ Personal project. One useful change at a time. Commit tested increments locally.
 | 012A | Discuss released screenplay, episode and visual evidence across existing cuts through a separate read-only Creative Studio |
 | 013 completed on the invented ferry | Direct the crossing, compare camera and witness visibility, and verify concealment on the safe cuts |
 | 014 completed on the invented ferry | Screen A, B and B-short, compare episode breaks, and hand off the private shot planning list. Human screening and audience recognition remain open. |
-| 015 | Prepare provider-neutral shot requests, controlled Higgsfield integration and generation accounting |
-| 016 | Produce a 60–90 second pilot sequence and measure usable footage and cost |
-| 017 | Verify continuity, edit and assess feasibility of a full 24-minute episode |
+| 015 completed on the invented ferry | Rehearse provider-neutral packages, take review, edit restoration and simulated charge accounting locally. |
+| 016 | Character and world design book, revision-bound reference manifests and local production readiness. |
+| 017 proposed | Consider the three-second recognition study after independent creative, rights and spend decisions. |
 
 Keep rediscovery available throughout. A forgotten research note, an unused idea or an unexplained connection should be easy to trace without declaring it canon. The science-fiction universe remains separate. Membership funding, episodic distribution and publishing are later creative decisions.
 
